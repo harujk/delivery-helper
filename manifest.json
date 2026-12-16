@@ -1,0 +1,10 @@
+{
+  "name": "Carrier Helper",
+  "short_name": "Carrier Helper",
+  "description": "Voice & touch parcel locker key tracker and flyer count manager for mail carriers.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait"
+}
