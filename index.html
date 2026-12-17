@@ -415,7 +415,7 @@
 <header>
   <div class="header-row">
     <h1>Carrier Helper</h1>
-    <span class="ver">v2.0 • Daily Auto-Reset</span>
+    <span class="ver">v2.1 • Auto-GPS • Daily Reset</span>
   </div>
   <div class="tabs">
     <button type="button" class="tab-btn active" id="tabLocker">Locker Keys</button>
@@ -567,11 +567,67 @@
     saveState();
   }
 
-  function ensureBuilding(stNum) {
-    const clean = String(stNum || "").replace(/[^0-9A-Za-z]/g, "").trim();
+  function normalizeAddressLabel(raw) {
+    let s = String(raw || "").trim().replace(/\s+/g, " ");
+    if (!s) return "";
+    const replacements = [
+      [/\bAvenue\b/gi, "Ave"],
+      [/\bStreet\b/gi, "St"],
+      [/\bRoad\b/gi, "Rd"],
+      [/\bDrive\b/gi, "Dr"],
+      [/\bBoulevard\b/gi, "Blvd"],
+      [/\bCrescent\b/gi, "Cres"],
+      [/\bCourt\b/gi, "Ct"],
+      [/\bPlace\b/gi, "Pl"],
+      [/\bParkway\b/gi, "Pkwy"],
+      [/\bTerrace\b/gi, "Terr"],
+      [/\bCircle\b/gi, "Cir"],
+      [/\bWest\b/gi, "W"],
+      [/\bEast\b/gi, "E"],
+      [/\bNorth\b/gi, "N"],
+      [/\bSouth\b/gi, "S"]
+    ];
+    for (const [rx, abbr] of replacements) {
+      s = s.replace(rx, abbr);
+    }
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function ensureBuilding(rawAddr) {
+    const clean = normalizeAddressLabel(rawAddr);
     if (!clean) return state.activeBuilding;
-    if (!state.buildings[clean]) state.buildings[clean] = makeBuilding(clean);
+
+    // 1. Exact case-insensitive match
+    const low = clean.toLowerCase();
+    for (const key of Object.keys(state.buildings)) {
+      if (key.toLowerCase() === low) return key;
+    }
+
+    // 2. If GPS gives "765 Steeles Ave W" and a legacy number-only "765" exists, upgrade it in place
+    const leadNum = clean.match(/^(\d{2,5})\s+\S/);
+    if (leadNum && state.buildings[leadNum[1]]) {
+      const oldId = leadNum[1];
+      const moved = state.buildings[oldId];
+      moved.streetNumber = clean;
+      delete state.buildings[oldId];
+      state.buildings[clean] = moved;
+      if (state.activeBuilding === oldId) state.activeBuilding = clean;
+      return clean;
+    }
+
+    state.buildings[clean] = makeBuilding(clean);
     return clean;
+  }
+
+  function orderKeysColumnMajor(keyNames) {
+    const sorted = [...keyNames].sort();
+    const rows = Math.ceil(sorted.length / 2);
+    const ordered = [];
+    for (let r = 0; r < rows; r++) {
+      if (sorted[r] !== undefined) ordered.push(sorted[r]);
+      if (sorted[r + rows] !== undefined) ordered.push(sorted[r + rows]);
+    }
+    return ordered;
   }
 
   function getBldg() {
@@ -624,7 +680,7 @@
     gpsBtn.type = "button";
     gpsBtn.className = "pill gps";
     gpsBtn.textContent = "📍 GPS";
-    gpsBtn.addEventListener("click", detectGps);
+    gpsBtn.addEventListener("click", () => detectGps(false));
     bldgBar.appendChild(gpsBtn);
 
     Object.keys(state.buildings).forEach(id => {
@@ -645,9 +701,9 @@
     addBtn.type = "button";
     addBtn.className = "pill";
     addBtn.textContent = "+";
-    addBtn.title = "Add building street number";
+    addBtn.title = "Add building address";
     addBtn.addEventListener("click", () => {
-      const val = window.prompt("Street number (e.g. 820):");
+      const val = window.prompt("Building address (e.g. 765 Steeles Ave W):");
       if (!val) return;
       state.activeBuilding = ensureBuilding(val);
       saveState();
@@ -669,7 +725,7 @@
     }
 
     keyGrid.innerHTML = "";
-    Object.keys(b.keys).sort().forEach(k => {
+    orderKeysColumnMajor(Object.keys(b.keys)).forEach(k => {
       const rec = b.keys[k];
       const card = document.createElement("div");
       card.className = "key-card" + (rec.current ? " active" : "");
@@ -872,34 +928,45 @@
     }
   });
 
-  function detectGps() {
+  let lastGpsRunTs = 0;
+
+  function detectGps(silent) {
     if (!navigator.geolocation) {
-      showToast("GPS not supported");
+      if (!silent) showToast("GPS not supported");
       return;
     }
-    showToast("Finding street number...");
+    lastGpsRunTs = Date.now();
+    if (!silent) showToast("Finding building address...");
     navigator.geolocation.getCurrentPosition(
       async pos => {
         try {
           const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&zoom=18&addressdetails=1`;
           const res = await fetch(url, { headers: { Accept: "application/json" } });
+          if (!res.ok) throw new Error("Geocode failed");
           const data = await res.json();
-          const num = data && data.address && data.address.house_number
-            ? String(data.address.house_number).match(/\d{2,5}/)
-            : null;
-          if (num) {
-            state.activeBuilding = ensureBuilding(num[0]);
+          const addr = (data && data.address) || {};
+          const rawNum = addr.house_number ? String(addr.house_number).match(/\d{2,5}/) : null;
+          const road = String(addr.road || addr.pedestrian || addr.residential || "").trim();
+
+          if (rawNum) {
+            const fullLabel = normalizeAddressLabel(road ? `${rawNum[0]} ${road}` : rawNum[0]);
+            const prevActive = state.activeBuilding;
+            state.activeBuilding = ensureBuilding(fullLabel);
             saveState();
             renderAll();
-            showToast(`Building ${num[0]}`);
-          } else {
-            showToast("No street number found");
+            if (!silent || state.activeBuilding !== prevActive) {
+              showToast(`📍 ${state.activeBuilding}`);
+            }
+          } else if (!silent) {
+            showToast("No street number found here");
           }
         } catch (_) {
-          showToast("GPS lookup needs signal");
+          if (!silent) showToast("GPS lookup needs signal");
         }
       },
-      () => showToast("Location permission denied"),
+      () => {
+        if (!silent) showToast("Location permission denied");
+      },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
     );
   }
@@ -908,10 +975,17 @@
   tabFlyer.addEventListener("click", () => { state.activeTab = "flyer"; saveState(); renderTabs(); });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) renderAll();
+    if (!document.hidden) {
+      renderAll();
+      if (state.activeTab === "locker" && Date.now() - lastGpsRunTs > 30000) {
+        detectGps(true);
+      }
+    }
   });
 
   renderAll();
+  // Automatically check GPS on app open so the matching building is selected without tapping
+  detectGps(true);
 })();
 </script>
 </body>
