@@ -625,7 +625,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.9</span>
+      <span class="ver">v2.10</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -781,11 +781,8 @@
     return {
       dayKey: getDayKey(),
       activeTab: "flyer",
-      activeBuilding: "765",
-      buildings: {
-        "765": makeBuilding("765"),
-        "1101": makeBuilding("1101")
-      },
+      activeBuilding: "",
+      buildings: {},
       flyers: [
         { color: "Orange", houses: 0, apartments: 0, business: 0 },
         { color: "Pink", houses: 0, apartments: 0, business: 0 },
@@ -883,9 +880,9 @@
     return s.replace(/\s+/g, " ").trim();
   }
 
-  function ensureBuilding(rawAddr) {
+  function findExistingBuilding(rawAddr) {
     const clean = normalizeAddressLabel(rawAddr);
-    if (!clean) return state.activeBuilding;
+    if (!clean) return null;
 
     // 1. Exact case-insensitive match
     const low = clean.toLowerCase();
@@ -893,7 +890,7 @@
       if (key.toLowerCase() === low) return key;
     }
 
-    // 2. If GPS gives "765 Steeles Ave W" and a legacy number-only "765" exists, upgrade it in place
+    // 2. Legacy number-only match (e.g. saved "765" upgraded to "765 Steeles Ave W")
     const leadNum = clean.match(/^(\d{2,5})\s+\S/);
     if (leadNum && state.buildings[leadNum[1]]) {
       const oldId = leadNum[1];
@@ -905,6 +902,14 @@
       return clean;
     }
 
+    return null;
+  }
+
+  function ensureBuilding(rawAddr) {
+    const clean = normalizeAddressLabel(rawAddr);
+    if (!clean) return state.activeBuilding;
+    const existing = findExistingBuilding(clean);
+    if (existing) return existing;
     state.buildings[clean] = makeBuilding(clean);
     return clean;
   }
@@ -993,7 +998,7 @@
     const gpsBtn = document.createElement("button");
     gpsBtn.type = "button";
     gpsBtn.className = "pill gps";
-    gpsBtn.textContent = "📍 GPS";
+    gpsBtn.textContent = "📍 Check in";
     gpsBtn.addEventListener("click", () => detectGps(false));
     bldgBar.appendChild(gpsBtn);
 
@@ -1061,7 +1066,7 @@
     const b = getBldg();
     if (!b) {
       stopBanner.classList.remove("show");
-      keyGrid.innerHTML = `<div class="empty-bldg-box" style="grid-column: 1 / -1;">No buildings saved.<br />Tap <strong>📍 GPS</strong> or <strong>+</strong> above to add one.</div>`;
+      keyGrid.innerHTML = `<div class="empty-bldg-box" style="grid-column: 1 / -1;">No buildings saved yet.<br />Tap <strong>📍 Check in</strong> at your apartment or <strong>+</strong> above to add one.</div>`;
       return;
     }
     const rem = countPending(b);
@@ -1301,7 +1306,7 @@
       return;
     }
     lastGpsRunTs = Date.now();
-    if (!silent) showToast("Finding building address...");
+    if (!silent) showToast("Checking location...");
     navigator.geolocation.getCurrentPosition(
       async pos => {
         try {
@@ -1315,18 +1320,32 @@
 
           if (rawNum) {
             const fullLabel = normalizeAddressLabel(road ? `${rawNum[0]} ${road}` : rawNum[0]);
-            const prevActive = state.activeBuilding;
-            state.activeBuilding = ensureBuilding(fullLabel);
-            saveState();
-            renderAll();
-            if (!silent || state.activeBuilding !== prevActive) {
-              showToast(`📍 ${state.activeBuilding}`);
+            const existingId = findExistingBuilding(fullLabel);
+
+            if (existingId) {
+              // Saved building found -> switch automatically
+              const prevActive = state.activeBuilding;
+              state.activeBuilding = existingId;
+              saveState();
+              renderAll();
+              if (!silent || existingId !== prevActive) {
+                showToast(`📍 ${existingId}`);
+              }
+            } else if (!silent) {
+              // Manual Check in at a new place -> ask before adding so stray places don't pile up
+              if (window.confirm(`Add "${fullLabel}" to your buildings?`)) {
+                state.activeBuilding = ensureBuilding(fullLabel);
+                saveState();
+                renderAll();
+                showToast(`Added ${state.activeBuilding}`);
+              }
             }
+            // If silent (auto-check on open) and not a saved building: do NOT auto-add!
           } else if (!silent) {
-            showToast("No street number found here");
+            showToast("No street address found here");
           }
         } catch (_) {
-          if (!silent) showToast("GPS lookup needs signal");
+          if (!silent) showToast("Location lookup needs signal");
         }
       },
       () => {
