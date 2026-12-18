@@ -326,12 +326,116 @@
     gap: 10px;
   }
 
+  .tab-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .today-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 13px;
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+
+  .today-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+  }
+
+  .today-date {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .today-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #fff;
+  }
+
+  .today-next {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: right;
+  }
+
   .flyer-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-left: 5px solid var(--accent);
     border-radius: 12px;
     padding: 12px 14px;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  }
+
+  .flyer-card.dimmed {
+    opacity: 0.72;
+  }
+
+  .flyer-card.is-today {
+    opacity: 1;
+    border-width: 2px;
+    border-left-width: 6px;
+    padding: 13px 15px;
+  }
+
+  .flyer-card.is-today.today-blue {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.88), rgba(30, 58, 138, 0.92));
+    border-color: #60a5fa;
+    box-shadow: 0 0 22px rgba(96, 165, 250, 0.42);
+  }
+
+  .flyer-card.is-today.today-orange {
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.88), rgba(124, 45, 18, 0.92));
+    border-color: #fb923c;
+    box-shadow: 0 0 22px rgba(251, 146, 60, 0.42);
+  }
+
+  .flyer-card.is-today.today-pink {
+    background: linear-gradient(135deg, rgba(219, 39, 119, 0.88), rgba(131, 24, 67, 0.92));
+    border-color: #f472b6;
+    box-shadow: 0 0 22px rgba(244, 114, 182, 0.42);
+  }
+
+  .flyer-card.is-today .count-box {
+    background: rgba(15, 23, 42, 0.52);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  .flyer-card.is-today .count-label,
+  .flyer-card.is-today .flyer-total {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .today-tag {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: #fff;
   }
 
   .flyer-head {
@@ -537,7 +641,7 @@
 <header>
   <div class="header-row">
     <h1>Carrier Helper</h1>
-    <span class="ver">v2.4 • Auto-GPS • Daily Reset</span>
+    <span class="ver">v2.5 • Auto-GPS • Daily Reset</span>
   </div>
   <div class="tabs">
     <button type="button" class="tab-btn active" id="tabLocker">Locker Keys</button>
@@ -574,6 +678,7 @@
 
   <!-- FLYERS -->
   <section class="panel" id="panelFlyer">
+    <div class="today-banner" id="todayBanner"></div>
     <div class="flyer-list" id="flyerList"></div>
     <div class="add-key-wrap" style="margin-top:12px;">
       <span class="hint-line">Saved privately on this phone.</span>
@@ -611,6 +716,81 @@
     Purple: "#c084fc",
     Red: "#f87171"
   };
+
+  // Flyer Color Rotation Schedule (Dec 2026 – Jan 2027)
+  const FLYER_SCHEDULE = {
+    "2026-12-17": "Blue",
+    "2026-12-18": "Orange",
+    "2026-12-21": "Pink",
+    "2026-12-22": "Blue",
+    "2026-12-23": "Orange",
+    "2026-12-24": "Pink",
+    "2026-12-25": "Holiday",
+    "2026-12-28": "Holiday",
+    "2026-12-29": "Blue",
+    "2026-12-30": "Orange",
+    "2026-12-31": "Pink",
+    "2027-01-01": "Holiday",
+    "2027-01-04": "Blue",
+    "2027-01-05": "Orange",
+    "2027-01-06": "Pink",
+    "2027-01-07": "Blue",
+    "2027-01-08": "Orange",
+    "2027-01-11": "Pink",
+    "2027-01-12": "Blue",
+    "2027-01-13": "Orange",
+    "2027-01-14": "Pink",
+    "2027-01-15": "Blue",
+    "2027-01-18": "Orange",
+    "2027-01-19": "Pink",
+    "2027-01-20": "Blue",
+    "2027-01-21": "Orange",
+    "2027-01-22": "Pink",
+    "2027-01-25": "Blue",
+    "2027-01-26": "Orange",
+    "2027-01-27": "Pink",
+    "2027-01-28": "Blue",
+    "2027-01-29": "Orange"
+  };
+
+  function getLocalCalendarKey(d) {
+    const dt = new Date(d || Date.now());
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+
+  function formatShortDate(d) {
+    const dt = new Date(d || Date.now());
+    return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+
+  function getTodayScheduleInfo() {
+    const now = new Date();
+    const todayKey = getLocalCalendarKey(now);
+    const todayVal = FLYER_SCHEDULE[todayKey] || null;
+    const dow = now.getDay();
+    const isWeekend = dow === 0 || dow === 6;
+
+    // Find next scheduled delivery color after today
+    let nextEntry = null;
+    const probe = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    for (let i = 1; i <= 10; i++) {
+      probe.setDate(probe.getDate() + 1);
+      const k = getLocalCalendarKey(probe);
+      const v = FLYER_SCHEDULE[k];
+      if (v && v !== "Holiday") {
+        nextEntry = { color: v, label: formatShortDate(probe) };
+        break;
+      }
+    }
+
+    return {
+      dateLabel: formatShortDate(now),
+      todayColor: todayVal && todayVal !== "Holiday" ? todayVal : null,
+      isHoliday: todayVal === "Holiday",
+      isWeekend,
+      nextEntry
+    };
+  }
 
   function getDayKey(d) {
     const dt = new Date(d || Date.now());
@@ -828,6 +1008,7 @@
   const clearBtn = document.getElementById("clearBtn");
   const keyGrid = document.getElementById("keyGrid");
   const addKeyBtn = document.getElementById("addKeyBtn");
+  const todayBanner = document.getElementById("todayBanner");
   const flyerList = document.getElementById("flyerList");
   const addColorBtn = document.getElementById("addColorBtn");
   const addHeaderPhotoBtn = document.getElementById("addHeaderPhotoBtn");
@@ -974,6 +1155,54 @@
   }
 
   function renderFlyers() {
+    const sched = getTodayScheduleInfo();
+
+    // Show today's color dot on the Flyers tab button
+    if (sched.todayColor && COLORS[sched.todayColor]) {
+      const c = COLORS[sched.todayColor];
+      tabFlyer.innerHTML = `Flyers<span class="tab-dot" style="background:${c}; color:${c};"></span>`;
+    } else {
+      tabFlyer.textContent = "Flyers";
+    }
+
+    // Render Today Banner
+    if (sched.todayColor) {
+      const bgHex = sched.todayColor === "Blue" ? "#2563eb" : (sched.todayColor === "Orange" ? "#ea580c" : "#db2777");
+      const nextHtml = sched.nextEntry ? `Next: ${sched.nextEntry.color} (${sched.nextEntry.label})` : "";
+      todayBanner.style.display = "flex";
+      todayBanner.style.borderColor = COLORS[sched.todayColor] || "var(--border)";
+      todayBanner.innerHTML = `
+        <div class="today-left">
+          <span class="today-date">${escapeHtml(sched.dateLabel)}</span>
+          <span class="today-pill" style="background:${bgHex};">TODAY: ${escapeHtml(sched.todayColor.toUpperCase())}</span>
+        </div>
+        <div class="today-next">${escapeHtml(nextHtml)}</div>
+      `;
+    } else if (sched.isHoliday) {
+      const nextHtml = sched.nextEntry ? `Next: ${sched.nextEntry.color} (${sched.nextEntry.label})` : "";
+      todayBanner.style.display = "flex";
+      todayBanner.style.borderColor = "#f59e0b";
+      todayBanner.innerHTML = `
+        <div class="today-left">
+          <span class="today-date">${escapeHtml(sched.dateLabel)}</span>
+          <span class="today-pill" style="background:#b45309;">HOLIDAY</span>
+        </div>
+        <div class="today-next">${escapeHtml(nextHtml)}</div>
+      `;
+    } else if (sched.isWeekend && sched.nextEntry) {
+      todayBanner.style.display = "flex";
+      todayBanner.style.borderColor = "var(--border)";
+      todayBanner.innerHTML = `
+        <div class="today-left">
+          <span class="today-date">${escapeHtml(sched.dateLabel)}</span>
+          <span class="today-pill" style="background:#475569;">WEEKEND</span>
+        </div>
+        <div class="today-next">Next: ${escapeHtml(sched.nextEntry.color)} (${escapeHtml(sched.nextEntry.label)})</div>
+      `;
+    } else {
+      todayBanner.style.display = "none";
+    }
+
     flyerList.innerHTML = "";
     state.flyers.forEach((f, idx) => {
       const accent = COLORS[f.color] || "#38bdf8";
@@ -981,14 +1210,17 @@
       const aVal = Number(f.apartments || 0);
       const bVal = Number(f.business || 0);
       const total = rVal + aVal + bVal;
+      const isToday = sched.todayColor && f.color.toLowerCase() === sched.todayColor.toLowerCase();
+      const todayClass = isToday ? ` is-today today-${f.color.toLowerCase()}` : (sched.todayColor ? " dimmed" : "");
       const card = document.createElement("div");
-      card.className = "flyer-card";
-      card.style.borderLeftColor = accent;
+      card.className = "flyer-card" + todayClass;
+      if (!isToday) card.style.borderLeftColor = accent;
       card.innerHTML = `
         <div class="flyer-head">
           <div class="flyer-name">
-            <span class="dot" style="background:${accent};"></span>
+            <span class="dot" style="background:${isToday ? "#ffffff" : accent};"></span>
             <span>${escapeHtml(f.color)}</span>
+            ${isToday ? '<span class="today-tag">TODAY</span>' : ""}
           </div>
           <div class="flyer-total">Total ${total}</div>
         </div>
