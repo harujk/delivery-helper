@@ -459,14 +459,57 @@
     background: var(--surface-3);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 8px 9px;
+    padding: 7px 9px;
+  }
+
+  .count-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 3px;
   }
 
   .count-label {
     font-size: 11px;
     color: var(--muted);
     font-weight: 800;
-    margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+
+  .total-sub-input {
+    width: 58px;
+    text-align: right;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 5px;
+    color: #cbd5e1;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 1px 4px;
+    transform: scale(0.82);
+    transform-origin: right center;
+  }
+
+  .total-sub-input::placeholder {
+    color: #475569;
+    font-weight: 500;
+  }
+
+  .total-sub-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .flyer-card.is-today .total-sub-input {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #f8fafc;
+  }
+
+  .flyer-card.is-today .total-sub-input::placeholder {
+    color: rgba(255, 255, 255, 0.55);
   }
 
   .count-input {
@@ -625,7 +668,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.10</span>
+      <span class="ver">v2.11</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -784,9 +827,9 @@
       activeBuilding: "",
       buildings: {},
       flyers: [
-        { color: "Orange", houses: 0, apartments: 0, business: 0 },
-        { color: "Pink", houses: 0, apartments: 0, business: 0 },
-        { color: "Blue", houses: 0, apartments: 0, business: 0 }
+        { color: "Orange", houses: 0, apartments: 0, business: 0, totalHouses: "", totalApartments: "", totalBusiness: "" },
+        { color: "Pink", houses: 0, apartments: 0, business: 0, totalHouses: "", totalApartments: "", totalBusiness: "" },
+        { color: "Blue", houses: 0, apartments: 0, business: 0, totalHouses: "", totalApartments: "", totalBusiness: "" }
       ]
     };
   }
@@ -809,7 +852,10 @@
           color: f.color,
           houses: Number(f.houses || 0),
           apartments: Number(f.apartments || 0),
-          business: Number(f.business || 0)
+          business: Number(f.business || 0),
+          totalHouses: f.totalHouses !== undefined && f.totalHouses !== null && f.totalHouses !== "" ? Number(f.totalHouses) : "",
+          totalApartments: f.totalApartments !== undefined && f.totalApartments !== null && f.totalApartments !== "" ? Number(f.totalApartments) : "",
+          totalBusiness: f.totalBusiness !== undefined && f.totalBusiness !== null && f.totalBusiness !== "" ? Number(f.totalBusiness) : ""
         }));
       }
       return s;
@@ -1144,6 +1190,13 @@
       const aVal = Number(f.apartments || 0);
       const bVal = Number(f.business || 0);
       const total = rVal + aVal + bVal;
+      const trVal = f.totalHouses === "" || f.totalHouses === undefined ? "" : Number(f.totalHouses);
+      const taVal = f.totalApartments === "" || f.totalApartments === undefined ? "" : Number(f.totalApartments);
+      const tbVal = f.totalBusiness === "" || f.totalBusiness === undefined ? "" : Number(f.totalBusiness);
+      const hasAnyAll = trVal !== "" || taVal !== "" || tbVal !== "";
+      const allSum = (Number(trVal) || 0) + (Number(taVal) || 0) + (Number(tbVal) || 0);
+      const totalText = hasAnyAll ? `Flyers ${total} • All ${allSum}` : `Total ${total}`;
+
       const isToday = sched.todayColor && f.color.toLowerCase() === sched.todayColor.toLowerCase();
       const todayClass = isToday ? ` is-today today-${f.color.toLowerCase()}` : (sched.todayColor ? " dimmed" : "");
       const card = document.createElement("div");
@@ -1156,19 +1209,28 @@
             <span>${escapeHtml(f.color)}</span>
             ${isToday ? '<span class="today-tag">TODAY</span>' : ""}
           </div>
-          <div class="flyer-total">Total ${total}</div>
+          <div class="flyer-total">${totalText}</div>
         </div>
         <div class="flyer-grid">
           <div class="count-box">
-            <div class="count-label">R</div>
+            <div class="count-head">
+              <span class="count-label">R</span>
+              <input type="number" inputmode="numeric" class="total-sub-input" placeholder="All" value="${trVal}" data-sub="totalHouses" aria-label="${escapeHtml(f.color)} total R units" />
+            </div>
             <input type="number" inputmode="numeric" class="count-input" value="${rVal}" data-field="houses" />
           </div>
           <div class="count-box">
-            <div class="count-label">A</div>
+            <div class="count-head">
+              <span class="count-label">A</span>
+              <input type="number" inputmode="numeric" class="total-sub-input" placeholder="All" value="${taVal}" data-sub="totalApartments" aria-label="${escapeHtml(f.color)} total A units" />
+            </div>
             <input type="number" inputmode="numeric" class="count-input" value="${aVal}" data-field="apartments" />
           </div>
           <div class="count-box">
-            <div class="count-label">C/B</div>
+            <div class="count-head">
+              <span class="count-label">C/B</span>
+              <input type="number" inputmode="numeric" class="total-sub-input" placeholder="All" value="${tbVal}" data-sub="totalBusiness" aria-label="${escapeHtml(f.color)} total C/B units" />
+            </div>
             <input type="number" inputmode="numeric" class="count-input" value="${bVal}" data-field="business" />
           </div>
         </div>
@@ -1178,6 +1240,16 @@
         inp.addEventListener("change", () => {
           const field = inp.getAttribute("data-field");
           state.flyers[idx][field] = Math.max(0, parseInt(inp.value, 10) || 0);
+          saveState();
+          renderFlyers();
+        });
+      });
+
+      card.querySelectorAll("input.total-sub-input").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const field = inp.getAttribute("data-sub");
+          const raw = inp.value.trim();
+          state.flyers[idx][field] = raw === "" ? "" : Math.max(0, parseInt(raw, 10) || 0);
           saveState();
           renderFlyers();
         });
