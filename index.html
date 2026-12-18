@@ -460,13 +460,14 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 7px 9px;
+    min-width: 0;
   }
 
   .count-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 4px;
+    gap: 2px;
     margin-bottom: 3px;
   }
 
@@ -478,22 +479,27 @@
   }
 
   .total-sub-input {
-    width: 58px;
+    width: 52px;
+    min-width: 0;
     text-align: right;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(148, 163, 184, 0.24);
     border-radius: 5px;
-    color: #cbd5e1;
+    color: #94a3b8;
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 700;
     padding: 1px 4px;
-    transform: scale(0.82);
+    transform: scale(0.8);
     transform-origin: right center;
+    -moz-appearance: textfield;
   }
 
-  .total-sub-input::placeholder {
-    color: #475569;
-    font-weight: 500;
+  .total-sub-input::-webkit-outer-spin-button,
+  .total-sub-input::-webkit-inner-spin-button,
+  .count-input::-webkit-outer-spin-button,
+  .count-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
 
   .total-sub-input:focus {
@@ -505,11 +511,7 @@
   .flyer-card.is-today .total-sub-input {
     background: rgba(255, 255, 255, 0.14);
     border-color: rgba(255, 255, 255, 0.3);
-    color: #f8fafc;
-  }
-
-  .flyer-card.is-today .total-sub-input::placeholder {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.9);
   }
 
   .count-input {
@@ -668,7 +670,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.11</span>
+      <span class="ver">v2.12</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -827,9 +829,9 @@
       activeBuilding: "",
       buildings: {},
       flyers: [
-        { color: "Orange", houses: 0, apartments: 0, business: 0, totalHouses: "", totalApartments: "", totalBusiness: "" },
-        { color: "Pink", houses: 0, apartments: 0, business: 0, totalHouses: "", totalApartments: "", totalBusiness: "" },
-        { color: "Blue", houses: 0, apartments: 0, business: 0, totalHouses: "", totalApartments: "", totalBusiness: "" }
+        { color: "Orange", houses: 0, apartments: 0, business: 0, totalHouses: 0, totalApartments: 0, totalBusiness: 0 },
+        { color: "Pink", houses: 0, apartments: 0, business: 0, totalHouses: 0, totalApartments: 0, totalBusiness: 0 },
+        { color: "Blue", houses: 0, apartments: 0, business: 0, totalHouses: 0, totalApartments: 0, totalBusiness: 0 }
       ]
     };
   }
@@ -853,9 +855,9 @@
           houses: Number(f.houses || 0),
           apartments: Number(f.apartments || 0),
           business: Number(f.business || 0),
-          totalHouses: f.totalHouses !== undefined && f.totalHouses !== null && f.totalHouses !== "" ? Number(f.totalHouses) : "",
-          totalApartments: f.totalApartments !== undefined && f.totalApartments !== null && f.totalApartments !== "" ? Number(f.totalApartments) : "",
-          totalBusiness: f.totalBusiness !== undefined && f.totalBusiness !== null && f.totalBusiness !== "" ? Number(f.totalBusiness) : ""
+          totalHouses: Number(f.totalHouses || 0),
+          totalApartments: Number(f.totalApartments || 0),
+          totalBusiness: Number(f.totalBusiness || 0)
         }));
       }
       return s;
@@ -1190,12 +1192,11 @@
       const aVal = Number(f.apartments || 0);
       const bVal = Number(f.business || 0);
       const total = rVal + aVal + bVal;
-      const trVal = f.totalHouses === "" || f.totalHouses === undefined ? "" : Number(f.totalHouses);
-      const taVal = f.totalApartments === "" || f.totalApartments === undefined ? "" : Number(f.totalApartments);
-      const tbVal = f.totalBusiness === "" || f.totalBusiness === undefined ? "" : Number(f.totalBusiness);
-      const hasAnyAll = trVal !== "" || taVal !== "" || tbVal !== "";
-      const allSum = (Number(trVal) || 0) + (Number(taVal) || 0) + (Number(tbVal) || 0);
-      const totalText = hasAnyAll ? `Flyers ${total} • All ${allSum}` : `Total ${total}`;
+      const trVal = Number(f.totalHouses || 0);
+      const taVal = Number(f.totalApartments || 0);
+      const tbVal = Number(f.totalBusiness || 0);
+      const allSum = trVal + taVal + tbVal;
+      const totalText = allSum > 0 ? `Total ${total} / ${allSum}` : `Total ${total}`;
 
       const isToday = sched.todayColor && f.color.toLowerCase() === sched.todayColor.toLowerCase();
       const todayClass = isToday ? ` is-today today-${f.color.toLowerCase()}` : (sched.todayColor ? " dimmed" : "");
@@ -1215,21 +1216,21 @@
           <div class="count-box">
             <div class="count-head">
               <span class="count-label">R</span>
-              <input type="number" inputmode="numeric" class="total-sub-input" placeholder="All" value="${trVal}" data-sub="totalHouses" aria-label="${escapeHtml(f.color)} total R units" />
+              <input type="number" inputmode="numeric" class="total-sub-input" value="${trVal}" data-sub="totalHouses" aria-label="${escapeHtml(f.color)} total R units" />
             </div>
             <input type="number" inputmode="numeric" class="count-input" value="${rVal}" data-field="houses" />
           </div>
           <div class="count-box">
             <div class="count-head">
               <span class="count-label">A</span>
-              <input type="number" inputmode="numeric" class="total-sub-input" placeholder="All" value="${taVal}" data-sub="totalApartments" aria-label="${escapeHtml(f.color)} total A units" />
+              <input type="number" inputmode="numeric" class="total-sub-input" value="${taVal}" data-sub="totalApartments" aria-label="${escapeHtml(f.color)} total A units" />
             </div>
             <input type="number" inputmode="numeric" class="count-input" value="${aVal}" data-field="apartments" />
           </div>
           <div class="count-box">
             <div class="count-head">
               <span class="count-label">C/B</span>
-              <input type="number" inputmode="numeric" class="total-sub-input" placeholder="All" value="${tbVal}" data-sub="totalBusiness" aria-label="${escapeHtml(f.color)} total C/B units" />
+              <input type="number" inputmode="numeric" class="total-sub-input" value="${tbVal}" data-sub="totalBusiness" aria-label="${escapeHtml(f.color)} total C/B units" />
             </div>
             <input type="number" inputmode="numeric" class="count-input" value="${bVal}" data-field="business" />
           </div>
@@ -1237,6 +1238,7 @@
       `;
 
       card.querySelectorAll("input.count-input").forEach(inp => {
+        inp.addEventListener("focus", () => inp.select());
         inp.addEventListener("change", () => {
           const field = inp.getAttribute("data-field");
           state.flyers[idx][field] = Math.max(0, parseInt(inp.value, 10) || 0);
@@ -1246,10 +1248,10 @@
       });
 
       card.querySelectorAll("input.total-sub-input").forEach(inp => {
+        inp.addEventListener("focus", () => inp.select());
         inp.addEventListener("change", () => {
           const field = inp.getAttribute("data-sub");
-          const raw = inp.value.trim();
-          state.flyers[idx][field] = raw === "" ? "" : Math.max(0, parseInt(raw, 10) || 0);
+          state.flyers[idx][field] = Math.max(0, parseInt(inp.value, 10) || 0);
           saveState();
           renderFlyers();
         });
