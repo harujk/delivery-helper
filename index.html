@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -460,10 +460,10 @@
     color: var(--danger-text);
   }
 
-  .header-photo-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+  .header-photo-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .header-photo-empty {
@@ -477,133 +477,49 @@
     cursor: pointer;
   }
 
-  .header-photo-card {
+  .header-photo-item {
     position: relative;
     background: var(--surface-3);
     border: 1px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
-    aspect-ratio: 3 / 4;
-    cursor: pointer;
   }
 
-  .header-photo-card img {
+  .header-photo-item img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
     display: block;
   }
 
   .photo-badge {
     position: absolute;
-    left: 6px;
-    top: 6px;
-    background: rgba(15, 23, 42, 0.85);
+    left: 8px;
+    top: 8px;
+    background: rgba(15, 23, 42, 0.82);
     color: #fff;
     font-size: 11px;
     font-weight: 800;
-    padding: 2px 7px;
+    padding: 3px 8px;
     border-radius: 6px;
   }
 
   .photo-del-btn {
     position: absolute;
-    right: 6px;
-    top: 6px;
-    width: 24px;
-    height: 24px;
+    right: 8px;
+    top: 8px;
+    width: 26px;
+    height: 26px;
     border-radius: 999px;
     border: none;
-    background: rgba(239, 68, 68, 0.9);
+    background: rgba(239, 68, 68, 0.88);
     color: #fff;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 800;
     line-height: 1;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-
-  /* Zoomable Fullscreen Lightbox */
-  .lightbox {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: rgba(2, 6, 23, 0.96);
-    flex-direction: column;
-  }
-
-  .lightbox.open { display: flex; }
-
-  .lb-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
-    background: rgba(15, 23, 42, 0.95);
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  .lb-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: #e2e8f0;
-  }
-
-  .lb-controls {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .lb-btn {
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: #fff;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .lb-stage {
-    flex: 1;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-start;
-    padding: 8px;
-    touch-action: pan-x pan-y;
-  }
-
-  .lb-stage.centered {
-    align-items: center;
-    justify-content: center;
-  }
-
-  .lb-img {
-    display: block;
-    max-width: none;
-    border-radius: 6px;
-    user-select: none;
-    -webkit-user-select: none;
-    transition: width 0.12s ease;
-  }
-
-  .lb-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    border-top: 1px solid var(--border);
-    background: rgba(15, 23, 42, 0.95);
-    flex-shrink: 0;
   }
 
   .empty-bldg-box {
@@ -622,7 +538,7 @@
 <header>
   <div class="header-row">
     <h1>Carrier Helper</h1>
-    <span class="ver">v2.2 • Auto-GPS • Daily Reset</span>
+    <span class="ver">v2.3 • Auto-GPS • Daily Reset</span>
   </div>
   <div class="tabs">
     <button type="button" class="tab-btn active" id="tabLocker">Locker Keys</button>
@@ -679,27 +595,6 @@
     </div>
   </section>
 </main>
-
-<!-- Zoomable Fullscreen Photo Viewer -->
-<div class="lightbox" id="lightbox">
-  <div class="lb-top">
-    <span class="lb-title" id="lbTitle">Header 1 / 1</span>
-    <div class="lb-controls">
-      <button type="button" class="lb-btn" id="lbZoomOutBtn">−</button>
-      <button type="button" class="lb-btn" id="lbZoomResetBtn">1×</button>
-      <button type="button" class="lb-btn" id="lbZoomInBtn">+</button>
-      <button type="button" class="lb-btn" id="lbCloseBtn">Close</button>
-    </div>
-  </div>
-  <div class="lb-stage centered" id="lbStage">
-    <img class="lb-img" id="lbImg" alt="Route Header" />
-  </div>
-  <div class="lb-bottom" id="lbBottom">
-    <button type="button" class="lb-btn" id="lbPrevBtn">◀ Prev</button>
-    <span style="font-size:11px; color:#94a3b8;">Pinch or double-tap to zoom</span>
-    <button type="button" class="lb-btn" id="lbNextBtn">Next ▶</button>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 
@@ -932,18 +827,6 @@
   const clearHeaderPhotosBtn = document.getElementById("clearHeaderPhotosBtn");
   const headerPhotoInput = document.getElementById("headerPhotoInput");
   const headerPhotoContainer = document.getElementById("headerPhotoContainer");
-
-  const lightbox = document.getElementById("lightbox");
-  const lbTitle = document.getElementById("lbTitle");
-  const lbStage = document.getElementById("lbStage");
-  const lbImg = document.getElementById("lbImg");
-  const lbBottom = document.getElementById("lbBottom");
-  const lbZoomOutBtn = document.getElementById("lbZoomOutBtn");
-  const lbZoomResetBtn = document.getElementById("lbZoomResetBtn");
-  const lbZoomInBtn = document.getElementById("lbZoomInBtn");
-  const lbCloseBtn = document.getElementById("lbCloseBtn");
-  const lbPrevBtn = document.getElementById("lbPrevBtn");
-  const lbNextBtn = document.getElementById("lbNextBtn");
 
   function renderTabs() {
     const isLocker = state.activeTab === "locker";
@@ -1302,17 +1185,11 @@
   });
 
   /* =========================================================================
-   * Route Header Photos (IndexedDB offline storage + Zoomable Lightbox)
+   * Route Header Photos (IndexedDB offline storage — inline scroll & pinch zoom)
    * ======================================================================= */
   const MEDIA_DB_NAME = "carrier_helper_media_db";
   const MEDIA_STORE = "header_photos";
   let headerPhotos = [];
-  let lbIndex = 0;
-  let lbZoom = 1;
-  let lbBaseWidth = 360;
-  let pinchStartDist = 0;
-  let pinchStartZoom = 1;
-  let lastTapTs = 0;
 
   function openMediaDb() {
     return new Promise((resolve, reject) => {
@@ -1441,73 +1318,37 @@
       return;
     }
 
-    const grid = document.createElement("div");
-    grid.className = "header-photo-grid";
+    const stack = document.createElement("div");
+    stack.className = "header-photo-stack";
     headerPhotos.forEach((item, idx) => {
-      const card = document.createElement("div");
-      card.className = "header-photo-card";
+      const box = document.createElement("div");
+      box.className = "header-photo-item";
 
       const img = document.createElement("img");
       img.src = item.dataUrl;
-      img.alt = `Route Header ${idx + 1}`;
-      card.appendChild(img);
+      img.alt = `Route Header Page ${idx + 1}`;
+      box.appendChild(img);
 
       const badge = document.createElement("span");
       badge.className = "photo-badge";
-      badge.textContent = `P${idx + 1}`;
-      card.appendChild(badge);
+      badge.textContent = `Page ${idx + 1}`;
+      box.appendChild(badge);
 
       const del = document.createElement("button");
       del.type = "button";
       del.className = "photo-del-btn";
       del.textContent = "×";
       del.setAttribute("aria-label", `Delete photo ${idx + 1}`);
-      del.addEventListener("click", e => {
-        e.stopPropagation();
+      del.addEventListener("click", () => {
         if (window.confirm(`Delete Header page ${idx + 1}?`)) {
           deleteSingleHeaderPhoto(item.id);
         }
       });
-      card.appendChild(del);
+      box.appendChild(del);
 
-      card.addEventListener("click", () => openLightbox(idx));
-      grid.appendChild(card);
+      stack.appendChild(box);
     });
-    headerPhotoContainer.appendChild(grid);
-  }
-
-  function applyLightboxZoom(newZoom) {
-    lbZoom = Math.max(1, Math.min(4.5, Math.round(newZoom * 100) / 100));
-    lbBaseWidth = Math.max(280, lbStage.clientWidth - 16);
-    lbImg.style.width = `${Math.round(lbBaseWidth * lbZoom)}px`;
-    lbStage.classList.toggle("centered", lbZoom <= 1.02);
-    lbZoomResetBtn.textContent = `${lbZoom.toFixed(lbZoom % 1 === 0 ? 0 : 1)}×`;
-  }
-
-  function renderLightboxImage() {
-    if (headerPhotos.length === 0) return;
-    lbIndex = Math.max(0, Math.min(headerPhotos.length - 1, lbIndex));
-    lbImg.src = headerPhotos[lbIndex].dataUrl;
-    lbTitle.textContent = `Header ${lbIndex + 1} / ${headerPhotos.length}`;
-    lbPrevBtn.style.visibility = headerPhotos.length > 1 ? "visible" : "hidden";
-    lbNextBtn.style.visibility = headerPhotos.length > 1 ? "visible" : "hidden";
-    lbPrevBtn.disabled = lbIndex === 0;
-    lbNextBtn.disabled = lbIndex === headerPhotos.length - 1;
-    applyLightboxZoom(1);
-    lbStage.scrollTop = 0;
-    lbStage.scrollLeft = 0;
-  }
-
-  function openLightbox(idx) {
-    lbIndex = idx;
-    lightbox.classList.add("open");
-    document.body.style.overflow = "hidden";
-    renderLightboxImage();
-  }
-
-  function closeLightbox() {
-    lightbox.classList.remove("open");
-    document.body.style.overflow = "";
+    headerPhotoContainer.appendChild(stack);
   }
 
   addHeaderPhotoBtn.addEventListener("click", () => headerPhotoInput.click());
@@ -1516,46 +1357,6 @@
     headerPhotoInput.value = "";
   });
   clearHeaderPhotosBtn.addEventListener("click", clearAllHeaderPhotos);
-
-  lbCloseBtn.addEventListener("click", closeLightbox);
-  lbZoomInBtn.addEventListener("click", () => applyLightboxZoom(lbZoom + 0.6));
-  lbZoomOutBtn.addEventListener("click", () => applyLightboxZoom(lbZoom - 0.6));
-  lbZoomResetBtn.addEventListener("click", () => applyLightboxZoom(1));
-  lbPrevBtn.addEventListener("click", () => { if (lbIndex > 0) { lbIndex--; renderLightboxImage(); } });
-  lbNextBtn.addEventListener("click", () => { if (lbIndex < headerPhotos.length - 1) { lbIndex++; renderLightboxImage(); } });
-
-  // Double-tap & 2-finger pinch-to-zoom inside lightbox
-  lbStage.addEventListener("touchstart", e => {
-    if (e.touches.length === 2) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      pinchStartDist = Math.hypot(dx, dy);
-      pinchStartZoom = lbZoom;
-    } else if (e.touches.length === 1) {
-      const now = Date.now();
-      if (now - lastTapTs < 280) {
-        e.preventDefault();
-        applyLightboxZoom(lbZoom > 1.2 ? 1 : 2.5);
-        lastTapTs = 0;
-      } else {
-        lastTapTs = now;
-      }
-    }
-  }, { passive: false });
-
-  lbStage.addEventListener("touchmove", e => {
-    if (e.touches.length === 2 && pinchStartDist > 0) {
-      e.preventDefault();
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const dist = Math.hypot(dx, dy);
-      applyLightboxZoom(pinchStartZoom * (dist / pinchStartDist));
-    }
-  }, { passive: false });
-
-  lbStage.addEventListener("touchend", e => {
-    if (e.touches.length < 2) pinchStartDist = 0;
-  });
 
   renderAll();
   loadHeaderPhotos();
