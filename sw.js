@@ -1,4 +1,4 @@
-const CACHE_NAME = "carrier-helper-v2.8";
+const CACHE_NAME = "lc-helper-v2.9";
 const APP_ASSETS = [
   "./",
   "./index.html",

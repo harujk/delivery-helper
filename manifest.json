@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Carrier Helper",
-  "short_name": "Carrier Helper",
+  "name": "LC Helper",
+  "short_name": "LC Helper",
   "description": "Parcel locker key tracker and flyer count helper for mail carriers.",
   "start_url": "./",
   "scope": "./",
