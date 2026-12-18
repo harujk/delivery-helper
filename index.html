@@ -364,22 +364,21 @@
 
   .flyer-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
   }
 
   .count-box {
     background: var(--surface-3);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 8px 9px;
   }
 
   .count-label {
     font-size: 11px;
     color: var(--muted);
-    text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 800;
     margin-bottom: 4px;
   }
 
@@ -388,7 +387,7 @@
     background: transparent;
     border: none;
     color: #fff;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 800;
     padding: 2px 0;
   }
@@ -538,7 +537,7 @@
 <header>
   <div class="header-row">
     <h1>Carrier Helper</h1>
-    <span class="ver">v2.3 • Auto-GPS • Daily Reset</span>
+    <span class="ver">v2.4 • Auto-GPS • Daily Reset</span>
   </div>
   <div class="tabs">
     <button type="button" class="tab-btn active" id="tabLocker">Locker Keys</button>
@@ -645,9 +644,9 @@
         "1101": makeBuilding("1101")
       },
       flyers: [
-        { color: "Orange", houses: 0, apartments: 0 },
-        { color: "Pink", houses: 0, apartments: 0 },
-        { color: "Blue", houses: 0, apartments: 0 }
+        { color: "Orange", houses: 0, apartments: 0, business: 0 },
+        { color: "Pink", houses: 0, apartments: 0, business: 0 },
+        { color: "Blue", houses: 0, apartments: 0, business: 0 }
       ]
     };
   }
@@ -665,6 +664,14 @@
         s.activeBuilding = bKeys[0];
       }
       if (!Array.isArray(s.flyers)) s.flyers = defaultState().flyers;
+      else {
+        s.flyers = s.flyers.map(f => ({
+          color: f.color,
+          houses: Number(f.houses || 0),
+          apartments: Number(f.apartments || 0),
+          business: Number(f.business || 0)
+        }));
+      }
       return s;
     } catch (_) {
       return defaultState();
@@ -970,7 +977,10 @@
     flyerList.innerHTML = "";
     state.flyers.forEach((f, idx) => {
       const accent = COLORS[f.color] || "#38bdf8";
-      const total = Number(f.houses || 0) + Number(f.apartments || 0);
+      const rVal = Number(f.houses || 0);
+      const aVal = Number(f.apartments || 0);
+      const bVal = Number(f.business || 0);
+      const total = rVal + aVal + bVal;
       const card = document.createElement("div");
       card.className = "flyer-card";
       card.style.borderLeftColor = accent;
@@ -984,12 +994,16 @@
         </div>
         <div class="flyer-grid">
           <div class="count-box">
-            <div class="count-label">Houses</div>
-            <input type="number" inputmode="numeric" class="count-input" value="${f.houses}" data-field="houses" />
+            <div class="count-label">R</div>
+            <input type="number" inputmode="numeric" class="count-input" value="${rVal}" data-field="houses" />
           </div>
           <div class="count-box">
-            <div class="count-label">Apartments</div>
-            <input type="number" inputmode="numeric" class="count-input" value="${f.apartments}" data-field="apartments" />
+            <div class="count-label">A</div>
+            <input type="number" inputmode="numeric" class="count-input" value="${aVal}" data-field="apartments" />
+          </div>
+          <div class="count-box">
+            <div class="count-label">C/B</div>
+            <input type="number" inputmode="numeric" class="count-input" value="${bVal}" data-field="business" />
           </div>
         </div>
       `;
@@ -1123,7 +1137,7 @@
     if (!val) return;
     const c = val.trim();
     if (c && !state.flyers.some(f => f.color.toLowerCase() === c.toLowerCase())) {
-      state.flyers.push({ color: c, houses: 0, apartments: 0 });
+      state.flyers.push({ color: c, houses: 0, apartments: 0, business: 0 });
       saveState();
       renderFlyers();
     }
