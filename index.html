@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="Carrier Helper" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <title>Carrier Helper</title>
 <style>
   :root {
@@ -623,7 +625,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>Carrier Helper</h1>
-      <span class="ver">v2.7</span>
+      <span class="ver">v2.8</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -1524,6 +1526,12 @@
   loadHeaderPhotos();
   // Automatically check GPS on app open so the matching building is selected without tapping
   detectGps(true);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
 })();
 </script>
 </body>
