@@ -623,7 +623,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>Carrier Helper</h1>
-      <span class="ver">v2.6</span>
+      <span class="ver">v2.7</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -637,10 +637,6 @@
   <!-- FLYERS -->
   <section class="panel active" id="panelFlyer">
     <div class="flyer-list" id="flyerList"></div>
-    <div class="add-key-wrap" style="margin-top:12px;">
-      <span class="hint-line">Saved privately on this phone.</span>
-      <button type="button" class="mini-btn" id="addColorBtn">+ Add Color</button>
-    </div>
 
     <!-- Route Header Photos -->
     <div class="header-photos-sec">
@@ -976,7 +972,6 @@
   const keyGrid = document.getElementById("keyGrid");
   const addKeyBtn = document.getElementById("addKeyBtn");
   const flyerList = document.getElementById("flyerList");
-  const addColorBtn = document.getElementById("addColorBtn");
   const addHeaderPhotoBtn = document.getElementById("addHeaderPhotoBtn");
   const clearHeaderPhotosBtn = document.getElementById("clearHeaderPhotosBtn");
   const headerPhotoInput = document.getElementById("headerPhotoInput");
@@ -1293,17 +1288,6 @@
       b.keys[k] = { current: "", prev: "", prevAt: "" };
       saveState();
       renderAll();
-    }
-  });
-
-  addColorBtn.addEventListener("click", () => {
-    const val = window.prompt("Route color (e.g. Green, Yellow):");
-    if (!val) return;
-    const c = val.trim();
-    if (c && !state.flyers.some(f => f.color.toLowerCase() === c.toLowerCase())) {
-      state.flyers.push({ color: c, houses: 0, apartments: 0, business: 0 });
-      saveState();
-      renderFlyers();
     }
   });
 
