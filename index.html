@@ -670,7 +670,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.12</span>
+      <span class="ver">v2.13</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -720,8 +720,11 @@
     <div class="key-grid" id="keyGrid"></div>
 
     <div class="add-key-wrap">
-      <span class="hint-line">Hold a building to delete • Pending keys auto-clear daily.</span>
-      <button type="button" class="mini-btn" id="addKeyBtn">+ Key</button>
+      <span class="hint-line">Hold building to delete • Auto-clears daily.</span>
+      <div class="sec-btns">
+        <button type="button" class="mini-btn" id="kbToggleBtn" title="Toggle keyboard between numbers (123) and letters (ABC)">⌨️ 123</button>
+        <button type="button" class="mini-btn" id="addKeyBtn">+ Key</button>
+      </div>
     </div>
   </section>
 </main>
@@ -1025,7 +1028,11 @@
   const backBtn = document.getElementById("backBtn");
   const clearBtn = document.getElementById("clearBtn");
   const keyGrid = document.getElementById("keyGrid");
+  const kbToggleBtn = document.getElementById("kbToggleBtn");
   const addKeyBtn = document.getElementById("addKeyBtn");
+  let unitKbMode = "numeric";
+  let lastUnitKey = null;
+  let lastUnitBlurTs = 0;
   const flyerList = document.getElementById("flyerList");
   const addHeaderPhotoBtn = document.getElementById("addHeaderPhotoBtn");
   const clearHeaderPhotosBtn = document.getElementById("clearHeaderPhotosBtn");
@@ -1142,11 +1149,28 @@
 
       const inp = document.createElement("input");
       inp.type = "text";
-      inp.inputMode = "text";
+      inp.inputMode = unitKbMode;
+      inp.enterKeyHint = "next";
+      inp.setAttribute("data-key", k);
       inp.className = "unit-input";
       inp.placeholder = "Unit #";
       inp.autocomplete = "off";
       inp.value = rec.current || "";
+      inp.addEventListener("focus", () => {
+        lastUnitKey = k;
+      });
+      inp.addEventListener("blur", () => {
+        lastUnitBlurTs = Date.now();
+      });
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const inputs = Array.from(keyGrid.querySelectorAll("input.unit-input"));
+          const idx = inputs.indexOf(inp);
+          if (idx >= 0 && idx < inputs.length - 1) inputs[idx + 1].focus();
+          else inp.blur();
+        }
+      });
       inp.addEventListener("change", () => {
         const val = inp.value.trim().toUpperCase();
         rec.current = val;
@@ -1357,6 +1381,29 @@
     saveState();
     renderAll();
     showToast(`Cleared ${b.streetNumber} (Prev saved)`);
+  });
+
+  function syncKbToggleBtn() {
+    const isText = unitKbMode === "text";
+    kbToggleBtn.textContent = isText ? "⌨️ ABC" : "⌨️ 123";
+    kbToggleBtn.classList.toggle("accent", isText);
+  }
+
+  kbToggleBtn.addEventListener("click", () => {
+    unitKbMode = unitKbMode === "numeric" ? "text" : "numeric";
+    syncKbToggleBtn();
+    keyGrid.querySelectorAll("input.unit-input").forEach(el => {
+      el.inputMode = unitKbMode;
+    });
+    if (lastUnitKey && Date.now() - lastUnitBlurTs < 600) {
+      const target = Array.from(keyGrid.querySelectorAll("input.unit-input"))
+        .find(el => el.getAttribute("data-key") === lastUnitKey);
+      if (target) {
+        target.focus();
+        return;
+      }
+    }
+    showToast(unitKbMode === "text" ? "Keyboard: ABC" : "Keyboard: 123");
   });
 
   addKeyBtn.addEventListener("click", () => {
