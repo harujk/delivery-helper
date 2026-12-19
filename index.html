@@ -662,6 +662,52 @@
     color: var(--muted);
     font-size: 13px;
   }
+
+  /* Backup / Restore Footer Bar */
+  .backup-bar {
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .backup-status {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .backup-status.dirty {
+    color: #fdba74;
+  }
+
+  .mini-btn.needs-backup {
+    border-color: rgba(251, 146, 60, 0.55);
+    color: #fed7aa;
+    background: rgba(251, 146, 60, 0.12);
+  }
+
+  .backup-dot {
+    display: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #fb923c;
+    margin-left: 5px;
+    vertical-align: middle;
+    box-shadow: 0 0 6px #fb923c;
+  }
+
+  .mini-btn.needs-backup .backup-dot {
+    display: inline-block;
+  }
 </style>
 </head>
 <body>
@@ -670,7 +716,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.13</span>
+      <span class="ver">v2.14</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -727,6 +773,16 @@
       </div>
     </div>
   </section>
+
+  <!-- Backup / Restore -->
+  <div class="backup-bar">
+    <span class="backup-status" id="backupStatus">Local only</span>
+    <div class="sec-btns">
+      <button type="button" class="mini-btn" id="backupBtn">Backup<span class="backup-dot" id="backupDot"></span></button>
+      <button type="button" class="mini-btn" id="restoreBtn">Restore</button>
+    </div>
+    <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" />
+  </div>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -734,6 +790,7 @@
 <script>
 (function () {
   const STORAGE_KEY = "carrier_helper_v2_state";
+  const BACKUP_META_KEY = "carrier_helper_v2_backup_meta";
   const DEFAULT_KEYS = ["A", "B", "C", "D", "E", "F"];
   const RESET_HOUR = 2; // 02:00 AM daily auto-reset of active drops (Prev stays saved!)
   const COLORS = {
@@ -839,41 +896,87 @@
     };
   }
 
+  function normalizeLoadedState(s) {
+    if (!s || typeof s !== "object" || !s.buildings) return defaultState();
+    const bKeys = Object.keys(s.buildings);
+    if (bKeys.length === 0) {
+      s.activeBuilding = "";
+    } else if (!s.activeBuilding || !s.buildings[s.activeBuilding]) {
+      s.activeBuilding = bKeys[0];
+    }
+    if (!Array.isArray(s.flyers)) s.flyers = defaultState().flyers;
+    else {
+      s.flyers = s.flyers.map(f => ({
+        color: f.color,
+        houses: Number(f.houses || 0),
+        apartments: Number(f.apartments || 0),
+        business: Number(f.business || 0),
+        totalHouses: Number(f.totalHouses || 0),
+        totalApartments: Number(f.totalApartments || 0),
+        totalBusiness: Number(f.totalBusiness || 0)
+      }));
+    }
+    if (!s.dayKey) s.dayKey = getDayKey();
+    if (!s.activeTab) s.activeTab = "flyer";
+    return s;
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
-      const s = JSON.parse(raw);
-      if (!s || typeof s !== "object" || !s.buildings) return defaultState();
-      const bKeys = Object.keys(s.buildings);
-      if (bKeys.length === 0) {
-        s.activeBuilding = "";
-      } else if (!s.activeBuilding || !s.buildings[s.activeBuilding]) {
-        s.activeBuilding = bKeys[0];
-      }
-      if (!Array.isArray(s.flyers)) s.flyers = defaultState().flyers;
-      else {
-        s.flyers = s.flyers.map(f => ({
-          color: f.color,
-          houses: Number(f.houses || 0),
-          apartments: Number(f.apartments || 0),
-          business: Number(f.business || 0),
-          totalHouses: Number(f.totalHouses || 0),
-          totalApartments: Number(f.totalApartments || 0),
-          totalBusiness: Number(f.totalBusiness || 0)
-        }));
-      }
-      return s;
+      return normalizeLoadedState(JSON.parse(raw));
     } catch (_) {
       return defaultState();
     }
   }
 
+  function hasAnyUserData(s) {
+    if (s && s.buildings && Object.keys(s.buildings).length > 0) return true;
+    if (s && Array.isArray(s.flyers)) {
+      return s.flyers.some(f =>
+        (f.houses || 0) > 0 || (f.apartments || 0) > 0 || (f.business || 0) > 0 ||
+        (f.totalHouses || 0) > 0 || (f.totalApartments || 0) > 0 || (f.totalBusiness || 0) > 0
+      );
+    }
+    return false;
+  }
+
   let state = loadState();
   let toastTimer = null;
 
-  function saveState() {
+  function loadBackupMeta() {
+    try {
+      const raw = localStorage.getItem(BACKUP_META_KEY);
+      if (raw) {
+        const m = JSON.parse(raw);
+        return {
+          lastBackupAt: Number(m.lastBackupAt || 0),
+          lastModifiedAt: Number(m.lastModifiedAt || 0)
+        };
+      }
+    } catch (_) {}
+    return {
+      lastBackupAt: 0,
+      lastModifiedAt: hasAnyUserData(state) ? Date.now() : 0
+    };
+  }
+
+  let backupMeta = loadBackupMeta();
+
+  function saveBackupMeta() {
+    try { localStorage.setItem(BACKUP_META_KEY, JSON.stringify(backupMeta)); } catch (_) {}
+    renderBackupStatus();
+  }
+
+  function markBackupDirty() {
+    backupMeta.lastModifiedAt = Date.now();
+    saveBackupMeta();
+  }
+
+  function saveState(dirty = true) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    if (dirty) markBackupDirty();
   }
 
   function showToast(msg) {
@@ -889,12 +992,14 @@
     const today = getDayKey();
     if (state.dayKey === today) return;
     const stamp = formatStamp();
+    let movedAny = false;
     for (const b of Object.values(state.buildings)) {
       for (const rec of Object.values(b.keys)) {
         if (rec.current) {
           rec.prev = rec.current;
           rec.prevAt = stamp;
           rec.current = "";
+          movedAny = true;
         }
       }
       b.stack = [];
@@ -902,7 +1007,7 @@
     }
     state.dayKey = today;
     state.activeTab = "flyer"; // Start each new day on Flyers tab automatically
-    saveState();
+    saveState(movedAny);
   }
 
   function normalizeAddressLabel(raw) {
@@ -1038,6 +1143,38 @@
   const clearHeaderPhotosBtn = document.getElementById("clearHeaderPhotosBtn");
   const headerPhotoInput = document.getElementById("headerPhotoInput");
   const headerPhotoContainer = document.getElementById("headerPhotoContainer");
+  const backupStatusEl = document.getElementById("backupStatus");
+  const backupBtn = document.getElementById("backupBtn");
+  const restoreBtn = document.getElementById("restoreBtn");
+  const restoreFileInput = document.getElementById("restoreFileInput");
+
+  function formatBackupDate(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, "0");
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 || 12;
+    return `${months[d.getMonth()]} ${d.getDate()}, ${h12}:${m} ${ampm}`;
+  }
+
+  function renderBackupStatus() {
+    if (!backupStatusEl || !backupBtn) return;
+    const isDirty = backupMeta.lastModifiedAt > backupMeta.lastBackupAt;
+    backupBtn.classList.toggle("needs-backup", isDirty);
+    backupStatusEl.classList.toggle("dirty", isDirty);
+
+    if (isDirty) {
+      backupStatusEl.textContent = backupMeta.lastBackupAt
+        ? `Unsaved changes • Last ${formatBackupDate(backupMeta.lastBackupAt)}`
+        : "Unsaved changes • Tap Backup";
+    } else if (backupMeta.lastBackupAt) {
+      backupStatusEl.textContent = `Backed up ${formatBackupDate(backupMeta.lastBackupAt)}`;
+    } else {
+      backupStatusEl.textContent = "Local only • Tap Backup to save";
+    }
+  }
 
   function renderTabs() {
     const isLocker = state.activeTab === "locker";
@@ -1096,7 +1233,7 @@
           return;
         }
         state.activeBuilding = id;
-        saveState();
+        saveState(false);
         renderAll();
       });
       bldgBar.appendChild(btn);
@@ -1447,7 +1584,7 @@
               // Saved building found -> switch automatically
               const prevActive = state.activeBuilding;
               state.activeBuilding = existingId;
-              saveState();
+              saveState(false);
               renderAll();
               if (!silent || existingId !== prevActive) {
                 showToast(`📍 ${existingId}`);
@@ -1476,8 +1613,8 @@
     );
   }
 
-  tabLocker.addEventListener("click", () => { state.activeTab = "locker"; saveState(); renderTabs(); });
-  tabFlyer.addEventListener("click", () => { state.activeTab = "flyer"; saveState(); renderTabs(); });
+  tabLocker.addEventListener("click", () => { state.activeTab = "locker"; saveState(false); renderTabs(); });
+  tabFlyer.addEventListener("click", () => { state.activeTab = "flyer"; saveState(false); renderTabs(); });
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
@@ -1572,6 +1709,7 @@
         tx.onerror = () => reject(tx.error);
       });
       await loadHeaderPhotos();
+      markBackupDirty();
       showToast(`Saved ${files.length} header photo${files.length > 1 ? "s" : ""}`);
     } catch (_) {
       showToast("Failed to save photo");
@@ -1588,6 +1726,7 @@
         tx.onerror = () => reject(tx.error);
       });
       await loadHeaderPhotos();
+      markBackupDirty();
     } catch (_) {}
   }
 
@@ -1605,6 +1744,7 @@
         tx.onerror = () => reject(tx.error);
       });
       await loadHeaderPhotos();
+      markBackupDirty();
       showToast("Cleared all header photos");
     } catch (_) {}
   }
@@ -1662,8 +1802,136 @@
   });
   clearHeaderPhotosBtn.addEventListener("click", clearAllHeaderPhotos);
 
+  /* =========================================================================
+   * Full Backup & Restore (Buildings, Keys/Prev, Flyers, Route Header Photos)
+   * ======================================================================= */
+  function triggerFileDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  async function exportFullBackup() {
+    const payload = {
+      app: "LC Helper",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      state,
+      headerPhotos: headerPhotos.map(p => ({
+        dataUrl: p.dataUrl,
+        createdAt: p.createdAt || Date.now()
+      }))
+    };
+
+    const jsonStr = JSON.stringify(payload);
+    const filename = "lc-helper-backup.json";
+    const blob = new Blob([jsonStr], { type: "application/json" });
+
+    // Try native Share Sheet first (best on iPhone/Android to save directly to iCloud/Drive)
+    try {
+      const file = new File([blob], filename, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "LC Helper Backup"
+        });
+        const now = Date.now();
+        backupMeta.lastBackupAt = now;
+        backupMeta.lastModifiedAt = now;
+        saveBackupMeta();
+        showToast("Backup saved!");
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        // User cancelled the share sheet -> keep Unsaved indicator
+        return;
+      }
+      // Fall through to standard download if share failed/unsupported
+    }
+
+    triggerFileDownload(blob, filename);
+    const now = Date.now();
+    backupMeta.lastBackupAt = now;
+    backupMeta.lastModifiedAt = now;
+    saveBackupMeta();
+    showToast("Backup file downloaded!");
+  }
+
+  async function importFullBackup(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== "object" || !parsed.state || typeof parsed.state !== "object" || !parsed.state.buildings) {
+        showToast("Invalid LC Helper backup file");
+        return;
+      }
+
+      const bCount = Object.keys(parsed.state.buildings || {}).length;
+      const pList = Array.isArray(parsed.headerPhotos)
+        ? parsed.headerPhotos.filter(p => p && typeof p.dataUrl === "string" && p.dataUrl.startsWith("data:image/"))
+        : [];
+      const exportedLabel = parsed.exportedAt ? formatBackupDate(new Date(parsed.exportedAt).getTime()) : "unknown date";
+
+      const ok = window.confirm(
+        `Restore backup (${exportedLabel})?\n• ${bCount} building${bCount === 1 ? "" : "s"}\n• ${pList.length} header photo${pList.length === 1 ? "" : "s"}\n\nThis will replace current data on this phone.`
+      );
+      if (!ok) return;
+
+      state = normalizeLoadedState(parsed.state);
+      saveState(false);
+
+      // Restore Route Header Photos to IndexedDB
+      const db = await openMediaDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(MEDIA_STORE, "readwrite");
+        const store = tx.objectStore(MEDIA_STORE);
+        store.clear();
+        const now = Date.now();
+        pList.forEach((p, idx) => {
+          store.add({ dataUrl: p.dataUrl, createdAt: p.createdAt || (now + idx) });
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+
+      const now = Date.now();
+      backupMeta.lastBackupAt = now;
+      backupMeta.lastModifiedAt = now;
+      saveBackupMeta();
+
+      renderAll();
+      await loadHeaderPhotos();
+      showToast("Backup restored!");
+    } catch (_) {
+      showToast("Could not read backup file");
+    }
+  }
+
+  backupBtn.addEventListener("click", exportFullBackup);
+  restoreBtn.addEventListener("click", () => restoreFileInput.click());
+  restoreFileInput.addEventListener("change", () => {
+    const f = restoreFileInput.files && restoreFileInput.files[0];
+    restoreFileInput.value = "";
+    importFullBackup(f);
+  });
+
   renderAll();
-  loadHeaderPhotos();
+  renderBackupStatus();
+  loadHeaderPhotos().then(() => {
+    if (headerPhotos.length > 0 && backupMeta.lastBackupAt === 0 && backupMeta.lastModifiedAt === 0) {
+      markBackupDirty();
+    }
+  });
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
   // Automatically check GPS on app open so the matching building is selected without tapping
   detectGps(true);
 
