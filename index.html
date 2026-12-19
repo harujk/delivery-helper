@@ -708,6 +708,37 @@
   .mini-btn.needs-backup .backup-dot {
     display: inline-block;
   }
+
+  /* Route Notes Section (Flyers tab) */
+  .notes-sec {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .notes-textarea {
+    width: 100%;
+    min-height: 110px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    padding: 11px 12px;
+    resize: vertical;
+    display: block;
+  }
+
+  .notes-textarea::placeholder {
+    color: #475569;
+  }
+
+  .notes-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
 </style>
 </head>
 <body>
@@ -716,7 +747,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.14</span>
+      <span class="ver">v2.15</span>
     </div>
     <span class="header-date" id="headerDate">—</span>
   </div>
@@ -742,6 +773,14 @@
       </div>
       <input type="file" id="headerPhotoInput" accept="image/*" multiple style="display:none;" />
       <div id="headerPhotoContainer"></div>
+    </div>
+
+    <!-- Notes -->
+    <div class="notes-sec">
+      <div class="sec-row">
+        <h2 class="sec-title">Notes</h2>
+      </div>
+      <textarea id="routeNotes" class="notes-textarea" placeholder="Write route notes here..."></textarea>
     </div>
   </section>
 
@@ -892,7 +931,8 @@
         { color: "Orange", houses: 0, apartments: 0, business: 0, totalHouses: 0, totalApartments: 0, totalBusiness: 0 },
         { color: "Pink", houses: 0, apartments: 0, business: 0, totalHouses: 0, totalApartments: 0, totalBusiness: 0 },
         { color: "Blue", houses: 0, apartments: 0, business: 0, totalHouses: 0, totalApartments: 0, totalBusiness: 0 }
-      ]
+      ],
+      notes: ""
     };
   }
 
@@ -918,6 +958,7 @@
     }
     if (!s.dayKey) s.dayKey = getDayKey();
     if (!s.activeTab) s.activeTab = "flyer";
+    if (typeof s.notes !== "string") s.notes = "";
     return s;
   }
 
@@ -933,6 +974,7 @@
 
   function hasAnyUserData(s) {
     if (s && s.buildings && Object.keys(s.buildings).length > 0) return true;
+    if (s && typeof s.notes === "string" && s.notes.trim().length > 0) return true;
     if (s && Array.isArray(s.flyers)) {
       return s.flyers.some(f =>
         (f.houses || 0) > 0 || (f.apartments || 0) > 0 || (f.business || 0) > 0 ||
@@ -1143,6 +1185,7 @@
   const clearHeaderPhotosBtn = document.getElementById("clearHeaderPhotosBtn");
   const headerPhotoInput = document.getElementById("headerPhotoInput");
   const headerPhotoContainer = document.getElementById("headerPhotoContainer");
+  const routeNotes = document.getElementById("routeNotes");
   const backupStatusEl = document.getElementById("backupStatus");
   const backupBtn = document.getElementById("backupBtn");
   const restoreBtn = document.getElementById("restoreBtn");
@@ -1182,6 +1225,7 @@
     tabFlyer.classList.toggle("active", !isLocker);
     panelLocker.classList.toggle("active", isLocker);
     panelFlyer.classList.toggle("active", !isLocker);
+    if (!isLocker) autoResizeNotes();
   }
 
   function renderBuildings() {
@@ -1429,13 +1473,41 @@
       .replace(/>/g, "&gt;");
   }
 
+  function autoResizeNotes() {
+    if (!routeNotes) return;
+    routeNotes.style.height = "auto";
+    routeNotes.style.height = Math.max(110, routeNotes.scrollHeight) + "px";
+  }
+
+  function renderNotes() {
+    if (!routeNotes) return;
+    if (document.activeElement !== routeNotes) {
+      routeNotes.value = state.notes || "";
+      autoResizeNotes();
+    }
+  }
+
   function renderAll() {
     rolloverIfNewDay();
     renderTabs();
     renderBuildings();
     renderLocker();
     renderFlyers();
+    renderNotes();
   }
+
+  let notesSaveTimer = null;
+  routeNotes.addEventListener("input", () => {
+    autoResizeNotes();
+    state.notes = routeNotes.value;
+    clearTimeout(notesSaveTimer);
+    notesSaveTimer = setTimeout(() => saveState(true), 350);
+  });
+  routeNotes.addEventListener("change", () => {
+    clearTimeout(notesSaveTimer);
+    state.notes = routeNotes.value;
+    saveState(true);
+  });
 
   // Actions
   nextBtn.addEventListener("click", () => {
