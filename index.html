@@ -210,45 +210,138 @@
     background: rgba(34, 197, 94, 0.12);
   }
 
-  /* Current Stop Banner */
-  .stop-banner {
-    display: none;
-    background: rgba(34, 197, 94, 0.14);
-    border: 1.5px solid var(--ok);
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    align-items: center;
-    justify-content: space-between;
+  /* Unified Delivery Drop Card (Start / Current Drop / Next / Back) */
+  .drop-card {
+    display: flex;
+    align-items: stretch;
+    border-radius: 14px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   }
 
-  .stop-banner.show { display: flex; }
+  .drop-card.empty {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+  }
 
-  .stop-label {
+  .drop-card.ready {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    border: 1.5px solid #4ade80;
+    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.32);
+    cursor: pointer;
+  }
+
+  .drop-card.active {
+    background: linear-gradient(135deg, rgba(22, 163, 74, 0.28), rgba(21, 128, 61, 0.22));
+    border: 1.5px solid var(--ok);
+    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.18);
+    cursor: pointer;
+  }
+
+  .drop-card.ready:active,
+  .drop-card.active:active {
+    transform: scale(0.99);
+  }
+
+  .drop-back-btn {
+    border: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.32);
+    color: #e2e8f0;
+    width: 44px;
+    flex-shrink: 0;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .drop-back-btn:active {
+    background: rgba(15, 23, 42, 0.55);
+  }
+
+  .drop-back-btn:disabled {
+    opacity: 0.28;
+    cursor: default;
+  }
+
+  .drop-center {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .drop-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  .drop-label {
     font-size: 11px;
     color: #86efac;
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 0.5px;
   }
 
-  .stop-main {
+  .drop-card.empty .drop-label {
+    color: var(--muted);
+  }
+
+  .drop-card.ready .drop-label {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .drop-main {
     font-size: 22px;
     font-weight: 800;
     color: #fff;
+    line-height: 1.2;
   }
 
-  .stop-right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
+  .drop-card.empty .drop-main {
+    font-size: 15px;
+    color: #cbd5e1;
+    font-weight: 700;
   }
 
-  .stop-rem {
+  .drop-sub {
+    margin-top: 3px;
     font-size: 12px;
     color: #cbd5e1;
     font-weight: 600;
+  }
+
+  .drop-card.ready .drop-sub {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .drop-card.empty .drop-sub {
+    color: var(--muted);
+  }
+
+  .drop-next-arrow {
+    width: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.82);
+    padding-right: 4px;
   }
 
   .wake-pill {
@@ -268,43 +361,6 @@
     background: rgba(15, 23, 42, 0.45);
     color: var(--muted);
   }
-
-  /* Action Bar */
-  .action-row {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .btn-next {
-    border: 1px solid var(--ok);
-    background: linear-gradient(135deg, #16a34a, #15803d);
-    color: #fff;
-    border-radius: 12px;
-    padding: 14px 10px;
-    font-size: 15px;
-    font-weight: 800;
-    cursor: pointer;
-  }
-
-  .btn-sec {
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    border-radius: 12px;
-    padding: 12px 8px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .btn-sec.danger {
-    color: var(--danger-text);
-    border-color: rgba(239, 68, 68, 0.45);
-  }
-
-  .btn-next:active, .btn-sec:active { transform: scale(0.98); }
 
   /* Key Cards (Direct Keyboard Input) */
   .key-grid {
@@ -841,7 +897,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.20</span>
+      <span class="ver">v2.21</span>
       <button type="button" class="reload-btn" id="reloadBtn" title="Reload / Check for update" aria-label="Reload app">↻</button>
     </div>
     <span class="header-date" id="headerDate">—</span>
@@ -883,21 +939,17 @@
   <section class="panel" id="panelLocker">
     <div class="bldg-bar" id="bldgBar"></div>
 
-    <div class="stop-banner" id="stopBanner">
-      <div>
-        <div class="stop-label">Current Drop</div>
-        <div class="stop-main" id="stopMain">—</div>
+    <div class="drop-card empty" id="dropCard">
+      <button type="button" class="drop-back-btn" id="backBtn" aria-label="Previous stop" title="Back">‹</button>
+      <div class="drop-center" id="dropTapZone">
+        <div class="drop-top-row">
+          <span class="drop-label" id="dropLabel">Delivery</span>
+          <button type="button" class="wake-pill" id="wakePill" style="display:none;">☀️ Screen On</button>
+        </div>
+        <div class="drop-main" id="stopMain">Enter unit # below</div>
+        <div class="drop-sub" id="stopRem">Then tap here to start (top floor first)</div>
       </div>
-      <div class="stop-right">
-        <div class="stop-rem" id="stopRem"></div>
-        <button type="button" class="wake-pill" id="wakePill" style="display:none;">☀️ Awake</button>
-      </div>
-    </div>
-
-    <div class="action-row">
-      <button type="button" class="btn-next" id="nextBtn">NEXT (Top Floor)</button>
-      <button type="button" class="btn-sec" id="backBtn">Back</button>
-      <button type="button" class="btn-sec danger" id="clearBtn">Clear</button>
+      <span class="drop-next-arrow" id="dropNextArrow">›</span>
     </div>
 
     <div class="key-grid" id="keyGrid"></div>
@@ -1267,13 +1319,14 @@
   const panelLocker = document.getElementById("panelLocker");
   const panelFlyer = document.getElementById("panelFlyer");
   const bldgBar = document.getElementById("bldgBar");
-  const stopBanner = document.getElementById("stopBanner");
+  const dropCard = document.getElementById("dropCard");
+  const dropTapZone = document.getElementById("dropTapZone");
+  const dropLabel = document.getElementById("dropLabel");
   const stopMain = document.getElementById("stopMain");
   const stopRem = document.getElementById("stopRem");
+  const dropNextArrow = document.getElementById("dropNextArrow");
   const wakePill = document.getElementById("wakePill");
-  const nextBtn = document.getElementById("nextBtn");
   const backBtn = document.getElementById("backBtn");
-  const clearBtn = document.getElementById("clearBtn");
   const keyGrid = document.getElementById("keyGrid");
   const kbToggleBtn = document.getElementById("kbToggleBtn");
   const addKeyBtn = document.getElementById("addKeyBtn");
@@ -1449,7 +1502,8 @@
     }
   }
 
-  wakePill.addEventListener("click", () => {
+  wakePill.addEventListener("click", e => {
+    e.stopPropagation();
     wakeUserDisabled = !wakeUserDisabled;
     syncDropWakeLock();
     showToast(wakeUserDisabled ? "Screen auto-lock restored" : "Screen will stay awake during drops");
@@ -1474,23 +1528,55 @@
     }
   }
 
-  function renderLocker() {
-    const b = getBldg();
+  function renderDropCard(b) {
     if (!b) {
-      stopBanner.classList.remove("show");
-      keyGrid.innerHTML = `<div class="empty-bldg-box" style="grid-column: 1 / -1;">No buildings saved yet.<br />Tap <strong>📍 Check in</strong> at your apartment or <strong>+</strong> above to add one.</div>`;
+      dropCard.style.display = "none";
       syncDropWakeLock();
       return;
     }
+    dropCard.style.display = "flex";
     const rem = countPending(b);
+    const hasStack = Array.isArray(b.stack) && b.stack.length > 0;
 
+    dropCard.classList.remove("empty", "ready", "active");
     if (b.lastStop) {
-      stopBanner.classList.add("show");
+      dropCard.classList.add("active");
+      backBtn.style.display = "flex";
+      backBtn.disabled = !hasStack;
+      dropNextArrow.style.display = "flex";
+      dropNextArrow.textContent = rem > 0 ? "›" : "✓";
+      dropLabel.textContent = rem > 0 ? "Current Drop" : "Final Drop";
       stopMain.textContent = `Unit ${b.lastStop.unit} • Key ${b.lastStop.key}`;
-      stopRem.textContent = rem > 0 ? `${rem} left` : "Done";
+      stopRem.textContent = rem > 0
+        ? `Tap for NEXT • ${rem} left`
+        : "Tap when finished";
+    } else if (rem > 0) {
+      dropCard.classList.add("ready");
+      backBtn.style.display = "none";
+      dropNextArrow.style.display = "flex";
+      dropNextArrow.textContent = "›";
+      dropLabel.textContent = "Top Floor First";
+      stopMain.textContent = "Tap to Start";
+      stopRem.textContent = `${rem} key${rem > 1 ? "s" : ""} ready`;
     } else {
-      stopBanner.classList.remove("show");
+      dropCard.classList.add("empty");
+      backBtn.style.display = "none";
+      dropNextArrow.style.display = "none";
+      dropLabel.textContent = "Delivery";
+      stopMain.textContent = "Enter unit # below";
+      stopRem.textContent = "Then tap here to start (top floor first)";
     }
+    syncDropWakeLock();
+  }
+
+  function renderLocker() {
+    const b = getBldg();
+    if (!b) {
+      renderDropCard(null);
+      keyGrid.innerHTML = `<div class="empty-bldg-box" style="grid-column: 1 / -1;">No buildings saved yet.<br />Tap <strong>📍 Check in</strong> at your apartment or <strong>+</strong> above to add one.</div>`;
+      return;
+    }
+    renderDropCard(b);
 
     keyGrid.innerHTML = "";
     orderKeysColumnMajor(Object.keys(b.keys)).forEach(k => {
@@ -1539,12 +1625,19 @@
             else inp.blur();
           }
         });
+        inp.addEventListener("input", () => {
+          const val = inp.value.trim().toUpperCase();
+          rec.current = val;
+          card.classList.toggle("active", Boolean(val));
+          renderDropCard(b);
+        });
         inp.addEventListener("change", () => {
           const val = inp.value.trim().toUpperCase();
           rec.current = val;
           saveState();
           renderBuildings();
           card.classList.toggle("active", Boolean(val));
+          renderDropCard(b);
         });
         top.appendChild(inp);
       }
@@ -1729,17 +1822,24 @@
     saveState(true);
   });
 
-  // Actions
-  nextBtn.addEventListener("click", () => {
+  // Actions (Unified Drop Card: Tap for Start / NEXT / Finish, Left ‹ for Back)
+  function handleDropNextOrFinish() {
     rolloverIfNewDay();
     const b = getBldg();
-    if (!b) { showToast("Add a building first"); return; }
+    if (!b) return;
     const pending = Object.entries(b.keys)
       .filter(([, r]) => !r.noKey && Boolean(r.current))
       .map(([k, r]) => ({ key: k, unit: r.current, rank: floorRank(r.current) }));
 
     if (pending.length === 0) {
-      showToast(`No pending keys at ${b.streetNumber}`);
+      if (b.lastStop) {
+        // Finished final drop -> cleanly dismiss card & release Wake Lock
+        b.lastStop = null;
+        b.stack = [];
+        saveState();
+        renderAll();
+        showToast("All drops finished!");
+      }
       return;
     }
 
@@ -1765,9 +1865,13 @@
 
     saveState();
     renderAll();
-  });
+  }
 
-  backBtn.addEventListener("click", () => {
+  dropTapZone.addEventListener("click", handleDropNextOrFinish);
+  dropNextArrow.addEventListener("click", handleDropNextOrFinish);
+
+  backBtn.addEventListener("click", e => {
+    e.stopPropagation();
     const b = getBldg();
     if (!b || !Array.isArray(b.stack) || b.stack.length === 0) {
       showToast("Nothing to go back to");
@@ -1786,30 +1890,6 @@
     saveState();
     renderAll();
     showToast(`Restored Unit ${popped.unit} (Key ${popped.key})`);
-  });
-
-  clearBtn.addEventListener("click", () => {
-    const b = getBldg();
-    if (!b || (countPending(b) === 0 && !b.lastStop)) {
-      showToast("Already empty");
-      return;
-    }
-    if (!window.confirm(`Clear pending keys for ${b.streetNumber}? (Prev history stays saved)`)) {
-      return;
-    }
-    const stamp = formatStamp();
-    for (const rec of Object.values(b.keys)) {
-      if (rec.current) {
-        rec.prev = rec.current;
-        rec.prevAt = stamp;
-        rec.current = "";
-      }
-    }
-    b.stack = [];
-    b.lastStop = null;
-    saveState();
-    renderAll();
-    showToast(`Cleared ${b.streetNumber} (Prev saved)`);
   });
 
   function syncKbToggleBtn() {
