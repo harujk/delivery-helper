@@ -154,6 +154,18 @@
 
   .panel { display: none; }
   .panel.active { display: block; }
+  .panel.slide-from-right { animation: slideFromRight 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+  .panel.slide-from-left { animation: slideFromLeft 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  @keyframes slideFromRight {
+    from { opacity: 0.45; transform: translateX(26px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes slideFromLeft {
+    from { opacity: 0.45; transform: translateX(-26px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
 
   /* Building pills */
   .bldg-bar {
@@ -775,7 +787,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.16</span>
+      <span class="ver">v2.17</span>
       <button type="button" class="reload-btn" id="reloadBtn" title="Reload / Check for update" aria-label="Reload app">↻</button>
     </div>
     <span class="header-date" id="headerDate">—</span>
@@ -1715,8 +1727,88 @@
     );
   }
 
-  tabLocker.addEventListener("click", () => { state.activeTab = "locker"; saveState(false); renderTabs(); });
-  tabFlyer.addEventListener("click", () => { state.activeTab = "flyer"; saveState(false); renderTabs(); });
+  function switchTab(targetTab, animateDir) {
+    if (state.activeTab === targetTab) return;
+    if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) {
+      try { document.activeElement.blur(); } catch (_) {}
+    }
+    state.activeTab = targetTab;
+    saveState(false);
+    renderTabs();
+
+    const activePanel = targetTab === "locker" ? panelLocker : panelFlyer;
+    panelLocker.classList.remove("slide-from-right", "slide-from-left");
+    panelFlyer.classList.remove("slide-from-right", "slide-from-left");
+    if (animateDir === "right" || animateDir === "left") {
+      void activePanel.offsetWidth;
+      activePanel.classList.add(animateDir === "right" ? "slide-from-right" : "slide-from-left");
+    }
+    if (targetTab === "locker" && Date.now() - lastGpsRunTs > 30000) {
+      detectGps(true);
+    }
+  }
+
+  tabLocker.addEventListener("click", () => switchTab("locker", "right"));
+  tabFlyer.addEventListener("click", () => switchTab("flyer", "left"));
+
+  // Horizontal swipe anywhere on screen to switch between Flyers <-> Locker Keys
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeStartTs = 0;
+  let swipeTracking = false;
+
+  document.addEventListener("touchstart", e => {
+    if (!e.touches || e.touches.length !== 1) {
+      swipeTracking = false;
+      return;
+    }
+    // Never hijack swipe while zoomed in (e.g. panning Route Header Photos)
+    if (window.visualViewport && window.visualViewport.scale > 1.05) {
+      swipeTracking = false;
+      return;
+    }
+    const target = e.target;
+    // Allow horizontal scroll inside building pill bar when it overflows
+    const bBar = target && target.closest ? target.closest(".bldg-bar") : null;
+    if (bBar && bBar.scrollWidth > bBar.clientWidth + 2) {
+      swipeTracking = false;
+      return;
+    }
+    // Allow text cursor dragging inside a currently focused input/textarea
+    if (document.activeElement && target === document.activeElement &&
+        (target.tagName === "TEXTAREA" || target.tagName === "INPUT")) {
+      swipeTracking = false;
+      return;
+    }
+    swipeStartX = e.touches[0].clientX;
+    swipeStartY = e.touches[0].clientY;
+    swipeStartTs = Date.now();
+    swipeTracking = true;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", e => {
+    if (!swipeTracking) return;
+    if (!e.touches || e.touches.length !== 1) {
+      swipeTracking = false;
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchend", e => {
+    if (!swipeTracking) return;
+    swipeTracking = false;
+    if (!e.changedTouches || e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    const dt = Date.now() - swipeStartTs;
+    if (dt > 650) return;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.55) return;
+
+    if (dx < 0 && state.activeTab === "flyer") {
+      switchTab("locker", "right");
+    } else if (dx > 0 && state.activeTab === "locker") {
+      switchTab("flyer", "left");
+    }
+  }, { passive: true });
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
