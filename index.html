@@ -238,10 +238,35 @@
     color: #fff;
   }
 
+  .stop-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
   .stop-rem {
     font-size: 12px;
     color: #cbd5e1;
     font-weight: 600;
+  }
+
+  .wake-pill {
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    background: rgba(250, 204, 21, 0.14);
+    color: #fde68a;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .wake-pill.off {
+    border-color: var(--border);
+    background: rgba(15, 23, 42, 0.45);
+    color: var(--muted);
   }
 
   /* Action Bar */
@@ -293,11 +318,39 @@
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 10px 11px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   .key-card.active {
     border-color: var(--accent);
     background: rgba(2, 132, 199, 0.12);
+  }
+
+  .key-card.no-key {
+    background: rgba(127, 29, 29, 0.18);
+    border: 1.5px dashed rgba(239, 68, 68, 0.55);
+    cursor: pointer;
+  }
+
+  .key-card.no-key .key-badge {
+    background: rgba(185, 28, 28, 0.72);
+    color: #fecaca;
+  }
+
+  .no-key-label {
+    width: 100%;
+    min-width: 0;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px dashed rgba(239, 68, 68, 0.45);
+    border-radius: 8px;
+    color: #fca5a5;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 9px 8px;
+    text-align: center;
   }
 
   .key-top {
@@ -787,7 +840,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.17</span>
+      <span class="ver">v2.18</span>
       <button type="button" class="reload-btn" id="reloadBtn" title="Reload / Check for update" aria-label="Reload app">↻</button>
     </div>
     <span class="header-date" id="headerDate">—</span>
@@ -834,7 +887,10 @@
         <div class="stop-label">Current Drop</div>
         <div class="stop-main" id="stopMain">—</div>
       </div>
-      <div class="stop-rem" id="stopRem"></div>
+      <div class="stop-right">
+        <div class="stop-rem" id="stopRem"></div>
+        <button type="button" class="wake-pill" id="wakePill" style="display:none;">☀️ Awake</button>
+      </div>
     </div>
 
     <div class="action-row">
@@ -846,7 +902,7 @@
     <div class="key-grid" id="keyGrid"></div>
 
     <div class="add-key-wrap">
-      <span class="hint-line">Hold building to delete • Auto-clears daily.</span>
+      <span class="hint-line">Hold building to delete • Hold key box for No Key.</span>
       <div class="sec-btns">
         <button type="button" class="mini-btn" id="kbToggleBtn" title="Toggle keyboard between numbers (123) and letters (ABC)">⌨️ 123</button>
         <button type="button" class="mini-btn" id="addKeyBtn">+ Key</button>
@@ -1200,7 +1256,7 @@
   }
 
   function countPending(b) {
-    return Object.values(b.keys).filter(r => Boolean(r.current)).length;
+    return Object.values(b.keys).filter(r => !r.noKey && Boolean(r.current)).length;
   }
 
   const headerDate = document.getElementById("headerDate");
@@ -1213,6 +1269,7 @@
   const stopBanner = document.getElementById("stopBanner");
   const stopMain = document.getElementById("stopMain");
   const stopRem = document.getElementById("stopRem");
+  const wakePill = document.getElementById("wakePill");
   const nextBtn = document.getElementById("nextBtn");
   const backBtn = document.getElementById("backBtn");
   const clearBtn = document.getElementById("clearBtn");
@@ -1340,11 +1397,88 @@
     bldgBar.appendChild(addBtn);
   }
 
+  // Screen Wake Lock during active NEXT drops (prevents auto-lock between floors)
+  let screenWakeLock = null;
+  let wakeUserDisabled = false;
+
+  function renderWakePill() {
+    if (!wakePill) return;
+    const supported = "wakeLock" in navigator && Boolean(navigator.wakeLock && navigator.wakeLock.request);
+    const b = getBldg();
+    const show = supported && state.activeTab === "locker" && Boolean(b && b.lastStop);
+    wakePill.style.display = show ? "inline-block" : "none";
+    if (!show) return;
+    const isOn = Boolean(screenWakeLock) && !wakeUserDisabled;
+    wakePill.classList.toggle("off", !isOn);
+    wakePill.textContent = isOn ? "☀️ Screen On" : "🌙 Auto Lock";
+  }
+
+  async function acquireDropWakeLock() {
+    if (wakeUserDisabled) { renderWakePill(); return; }
+    if (!("wakeLock" in navigator) || !navigator.wakeLock || !navigator.wakeLock.request) {
+      renderWakePill();
+      return;
+    }
+    if (screenWakeLock) { renderWakePill(); return; }
+    try {
+      screenWakeLock = await navigator.wakeLock.request("screen");
+      screenWakeLock.addEventListener("release", () => {
+        screenWakeLock = null;
+        renderWakePill();
+      });
+    } catch (_) {}
+    renderWakePill();
+  }
+
+  function releaseDropWakeLock() {
+    if (screenWakeLock) {
+      try { screenWakeLock.release(); } catch (_) {}
+      screenWakeLock = null;
+    }
+    renderWakePill();
+  }
+
+  function syncDropWakeLock() {
+    const b = getBldg();
+    const shouldKeepAwake = !document.hidden && state.activeTab === "locker" && Boolean(b && b.lastStop) && !wakeUserDisabled;
+    if (shouldKeepAwake) {
+      acquireDropWakeLock();
+    } else {
+      releaseDropWakeLock();
+    }
+  }
+
+  wakePill.addEventListener("click", () => {
+    wakeUserDisabled = !wakeUserDisabled;
+    syncDropWakeLock();
+    showToast(wakeUserDisabled ? "Screen auto-lock restored" : "Screen will stay awake during drops");
+  });
+
+  function toggleNoKey(b, keyName) {
+    const rec = b.keys[keyName];
+    if (!rec) return;
+    if (rec.noKey) {
+      if (!window.confirm(`Key ${keyName} is back?\nRe-enable Key ${keyName}?`)) return;
+      rec.noKey = false;
+      saveState();
+      renderAll();
+      showToast(`Key ${keyName} enabled`);
+    } else {
+      if (!window.confirm(`Mark Key ${keyName} as NO KEY (missing/unavailable)?\n(Prev history will stay saved.)`)) return;
+      rec.noKey = true;
+      rec.current = "";
+      saveState();
+      renderAll();
+      showToast(`Key ${keyName} marked NO KEY`);
+    }
+  }
+
   function renderLocker() {
     const b = getBldg();
     if (!b) {
       stopBanner.classList.remove("show");
       keyGrid.innerHTML = `<div class="empty-bldg-box" style="grid-column: 1 / -1;">No buildings saved yet.<br />Tap <strong>📍 Check in</strong> at your apartment or <strong>+</strong> above to add one.</div>`;
+      syncDropWakeLock();
       return;
     }
     const rem = countPending(b);
@@ -1360,8 +1494,9 @@
     keyGrid.innerHTML = "";
     orderKeysColumnMajor(Object.keys(b.keys)).forEach(k => {
       const rec = b.keys[k];
+      const isNoKey = Boolean(rec.noKey);
       const card = document.createElement("div");
-      card.className = "key-card" + (rec.current ? " active" : "");
+      card.className = "key-card" + (isNoKey ? " no-key" : (rec.current ? " active" : ""));
 
       const top = document.createElement("div");
       top.className = "key-top";
@@ -1370,40 +1505,81 @@
       badge.className = "key-badge";
       badge.textContent = k;
 
-      const inp = document.createElement("input");
-      inp.type = "text";
-      inp.inputMode = unitKbMode;
-      inp.enterKeyHint = "next";
-      inp.setAttribute("data-key", k);
-      inp.className = "unit-input";
-      inp.placeholder = "Unit #";
-      inp.autocomplete = "off";
-      inp.value = rec.current || "";
-      inp.addEventListener("focus", () => {
-        lastUnitKey = k;
-      });
-      inp.addEventListener("blur", () => {
-        lastUnitBlurTs = Date.now();
-      });
-      inp.addEventListener("keydown", e => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          const inputs = Array.from(keyGrid.querySelectorAll("input.unit-input"));
-          const idx = inputs.indexOf(inp);
-          if (idx >= 0 && idx < inputs.length - 1) inputs[idx + 1].focus();
-          else inp.blur();
-        }
-      });
-      inp.addEventListener("change", () => {
-        const val = inp.value.trim().toUpperCase();
-        rec.current = val;
-        saveState();
-        renderBuildings();
-        card.classList.toggle("active", Boolean(val));
-      });
-
       top.appendChild(badge);
-      top.appendChild(inp);
+
+      if (isNoKey) {
+        const noKeyBox = document.createElement("div");
+        noKeyBox.className = "no-key-label";
+        noKeyBox.textContent = "NO KEY";
+        top.appendChild(noKeyBox);
+        card.addEventListener("click", () => toggleNoKey(b, k));
+      } else {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.inputMode = unitKbMode;
+        inp.enterKeyHint = "next";
+        inp.setAttribute("data-key", k);
+        inp.className = "unit-input";
+        inp.placeholder = "Unit #";
+        inp.autocomplete = "off";
+        inp.value = rec.current || "";
+        inp.addEventListener("focus", () => {
+          lastUnitKey = k;
+        });
+        inp.addEventListener("blur", () => {
+          lastUnitBlurTs = Date.now();
+        });
+        inp.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const inputs = Array.from(keyGrid.querySelectorAll("input.unit-input"));
+            const idx = inputs.indexOf(inp);
+            if (idx >= 0 && idx < inputs.length - 1) inputs[idx + 1].focus();
+            else inp.blur();
+          }
+        });
+        inp.addEventListener("change", () => {
+          const val = inp.value.trim().toUpperCase();
+          rec.current = val;
+          saveState();
+          renderBuildings();
+          card.classList.toggle("active", Boolean(val));
+        });
+        top.appendChild(inp);
+
+        // Press & hold (~600ms) on key card/badge to mark as NO KEY
+        let holdTimer = null;
+        let holdStartX = 0;
+        let holdStartY = 0;
+        const cancelHold = () => {
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        };
+        card.addEventListener("pointerdown", e => {
+          if (e.button && e.button !== 0) return;
+          // Don't interrupt text editing if input is already actively focused
+          if (document.activeElement === inp && e.target === inp) return;
+          holdStartX = e.clientX;
+          holdStartY = e.clientY;
+          cancelHold();
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            try { inp.blur(); } catch (_) {}
+            toggleNoKey(b, k);
+          }, 600);
+        });
+        card.addEventListener("pointermove", e => {
+          if (!holdTimer) return;
+          if (Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 10) {
+            cancelHold();
+          }
+        });
+        card.addEventListener("pointerup", cancelHold);
+        card.addEventListener("pointerleave", cancelHold);
+        card.addEventListener("pointercancel", cancelHold);
+        card.addEventListener("contextmenu", e => {
+          if (e.target !== inp) e.preventDefault();
+        });
+      }
 
       const prev = document.createElement("div");
       prev.className = "key-prev";
@@ -1415,6 +1591,7 @@
       card.appendChild(prev);
       keyGrid.appendChild(card);
     });
+    syncDropWakeLock();
   }
 
   function renderFlyers() {
@@ -1557,7 +1734,7 @@
     const b = getBldg();
     if (!b) { showToast("Add a building first"); return; }
     const pending = Object.entries(b.keys)
-      .filter(([, r]) => Boolean(r.current))
+      .filter(([, r]) => !r.noKey && Boolean(r.current))
       .map(([k, r]) => ({ key: k, unit: r.current, rank: floorRank(r.current) }));
 
     if (pending.length === 0) {
@@ -1735,6 +1912,7 @@
     state.activeTab = targetTab;
     saveState(false);
     renderTabs();
+    syncDropWakeLock();
 
     const activePanel = targetTab === "locker" ? panelLocker : panelFlyer;
     panelLocker.classList.remove("slide-from-right", "slide-from-left");
@@ -1813,9 +1991,12 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       renderAll();
+      syncDropWakeLock();
       if (state.activeTab === "locker" && Date.now() - lastGpsRunTs > 30000) {
         detectGps(true);
       }
+    } else {
+      releaseDropWakeLock();
     }
   });
 
