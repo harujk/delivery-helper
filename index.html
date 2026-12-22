@@ -841,7 +841,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.19</span>
+      <span class="ver">v2.20</span>
       <button type="button" class="reload-btn" id="reloadBtn" title="Reload / Check for update" aria-label="Reload app">↻</button>
     </div>
     <span class="header-date" id="headerDate">—</span>
@@ -903,7 +903,7 @@
     <div class="key-grid" id="keyGrid"></div>
 
     <div class="add-key-wrap">
-      <span class="hint-line">Hold building to delete • Hold key box if unavailable.</span>
+      <span class="hint-line">Hold building to delete • Hold box to toggle unavailable.</span>
       <div class="sec-btns">
         <button type="button" class="mini-btn" id="kbToggleBtn" title="Toggle keyboard between numbers (123) and letters (ABC)">⌨️ 123</button>
         <button type="button" class="mini-btn" id="addKeyBtn">+ Key</button>
@@ -1459,18 +1459,18 @@
     const rec = b.keys[keyName];
     if (!rec) return;
     if (rec.noKey) {
-      if (!window.confirm(`Mark Key ${keyName} as available again?`)) return;
+      if (!window.confirm(`Mark Box ${keyName} as available again?`)) return;
       rec.noKey = false;
       saveState();
       renderAll();
-      showToast(`Key ${keyName} available`);
+      showToast(`Box ${keyName} available`);
     } else {
-      if (!window.confirm(`Mark Key ${keyName} as UNAVAILABLE?\n(Prev history will stay saved.)`)) return;
+      if (!window.confirm(`Mark Box ${keyName} as UNAVAILABLE?\n(Prev history will stay saved.)`)) return;
       rec.noKey = true;
       rec.current = "";
       saveState();
       renderAll();
-      showToast(`Key ${keyName} marked unavailable`);
+      showToast(`Box ${keyName} marked unavailable`);
     }
   }
 
@@ -1508,14 +1508,14 @@
 
       top.appendChild(badge);
 
+      let inp = null;
       if (isNoKey) {
         const noKeyBox = document.createElement("div");
         noKeyBox.className = "no-key-label";
         noKeyBox.textContent = "UNAVAILABLE";
         top.appendChild(noKeyBox);
-        card.addEventListener("click", () => toggleNoKey(b, k));
       } else {
-        const inp = document.createElement("input");
+        inp = document.createElement("input");
         inp.type = "text";
         inp.inputMode = unitKbMode;
         inp.enterKeyHint = "next";
@@ -1547,40 +1547,40 @@
           card.classList.toggle("active", Boolean(val));
         });
         top.appendChild(inp);
-
-        // Press & hold (~600ms) on key card/badge to mark as NO KEY
-        let holdTimer = null;
-        let holdStartX = 0;
-        let holdStartY = 0;
-        const cancelHold = () => {
-          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-        };
-        card.addEventListener("pointerdown", e => {
-          if (e.button && e.button !== 0) return;
-          // Don't interrupt text editing if input is already actively focused
-          if (document.activeElement === inp && e.target === inp) return;
-          holdStartX = e.clientX;
-          holdStartY = e.clientY;
-          cancelHold();
-          holdTimer = setTimeout(() => {
-            holdTimer = null;
-            try { inp.blur(); } catch (_) {}
-            toggleNoKey(b, k);
-          }, 600);
-        });
-        card.addEventListener("pointermove", e => {
-          if (!holdTimer) return;
-          if (Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 10) {
-            cancelHold();
-          }
-        });
-        card.addEventListener("pointerup", cancelHold);
-        card.addEventListener("pointerleave", cancelHold);
-        card.addEventListener("pointercancel", cancelHold);
-        card.addEventListener("contextmenu", e => {
-          if (e.target !== inp) e.preventDefault();
-        });
       }
+
+      // Press & hold (~600ms) on box card to toggle UNAVAILABLE <-> available
+      let holdTimer = null;
+      let holdStartX = 0;
+      let holdStartY = 0;
+      const cancelHold = () => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      };
+      card.addEventListener("pointerdown", e => {
+        if (e.button && e.button !== 0) return;
+        // Don't interrupt text editing if input is already actively focused
+        if (inp && document.activeElement === inp && e.target === inp) return;
+        holdStartX = e.clientX;
+        holdStartY = e.clientY;
+        cancelHold();
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          if (inp) { try { inp.blur(); } catch (_) {} }
+          toggleNoKey(b, k);
+        }, 600);
+      });
+      card.addEventListener("pointermove", e => {
+        if (!holdTimer) return;
+        if (Math.hypot(e.clientX - holdStartX, e.clientY - holdStartY) > 10) {
+          cancelHold();
+        }
+      });
+      card.addEventListener("pointerup", cancelHold);
+      card.addEventListener("pointerleave", cancelHold);
+      card.addEventListener("pointercancel", cancelHold);
+      card.addEventListener("contextmenu", e => {
+        if (!inp || e.target !== inp) e.preventDefault();
+      });
 
       const prev = document.createElement("div");
       prev.className = "key-prev";
