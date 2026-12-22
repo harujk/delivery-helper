@@ -346,11 +346,12 @@
     border: 1px dashed rgba(239, 68, 68, 0.45);
     border-radius: 8px;
     color: #fca5a5;
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.6px;
-    padding: 9px 8px;
+    letter-spacing: 0.3px;
+    padding: 10px 4px;
     text-align: center;
+    white-space: nowrap;
   }
 
   .key-top {
@@ -840,7 +841,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.18</span>
+      <span class="ver">v2.19</span>
       <button type="button" class="reload-btn" id="reloadBtn" title="Reload / Check for update" aria-label="Reload app">↻</button>
     </div>
     <span class="header-date" id="headerDate">—</span>
@@ -902,7 +903,7 @@
     <div class="key-grid" id="keyGrid"></div>
 
     <div class="add-key-wrap">
-      <span class="hint-line">Hold building to delete • Hold key box for No Key.</span>
+      <span class="hint-line">Hold building to delete • Hold key box if unavailable.</span>
       <div class="sec-btns">
         <button type="button" class="mini-btn" id="kbToggleBtn" title="Toggle keyboard between numbers (123) and letters (ABC)">⌨️ 123</button>
         <button type="button" class="mini-btn" id="addKeyBtn">+ Key</button>
@@ -1458,18 +1459,18 @@
     const rec = b.keys[keyName];
     if (!rec) return;
     if (rec.noKey) {
-      if (!window.confirm(`Key ${keyName} is back?\nRe-enable Key ${keyName}?`)) return;
+      if (!window.confirm(`Mark Key ${keyName} as available again?`)) return;
       rec.noKey = false;
       saveState();
       renderAll();
-      showToast(`Key ${keyName} enabled`);
+      showToast(`Key ${keyName} available`);
     } else {
-      if (!window.confirm(`Mark Key ${keyName} as NO KEY (missing/unavailable)?\n(Prev history will stay saved.)`)) return;
+      if (!window.confirm(`Mark Key ${keyName} as UNAVAILABLE?\n(Prev history will stay saved.)`)) return;
       rec.noKey = true;
       rec.current = "";
       saveState();
       renderAll();
-      showToast(`Key ${keyName} marked NO KEY`);
+      showToast(`Key ${keyName} marked unavailable`);
     }
   }
 
@@ -1510,7 +1511,7 @@
       if (isNoKey) {
         const noKeyBox = document.createElement("div");
         noKeyBox.className = "no-key-label";
-        noKeyBox.textContent = "NO KEY";
+        noKeyBox.textContent = "UNAVAILABLE";
         top.appendChild(noKeyBox);
         card.addEventListener("click", () => toggleNoKey(b, k));
       } else {
