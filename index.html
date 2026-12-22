@@ -362,6 +362,12 @@
     color: var(--muted);
   }
 
+  .drop-card.ready .wake-pill.off {
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(15, 23, 42, 0.32);
+    color: #f8fafc;
+  }
+
   /* Key Cards (Direct Keyboard Input) */
   .key-grid {
     display: grid;
@@ -897,7 +903,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.21</span>
+      <span class="ver">v2.22</span>
       <button type="button" class="reload-btn" id="reloadBtn" title="Reload / Check for update" aria-label="Reload app">↻</button>
     </div>
     <span class="header-date" id="headerDate">—</span>
@@ -944,7 +950,7 @@
       <div class="drop-center" id="dropTapZone">
         <div class="drop-top-row">
           <span class="drop-label" id="dropLabel">Delivery</span>
-          <button type="button" class="wake-pill" id="wakePill" style="display:none;">☀️ Screen On</button>
+          <button type="button" class="wake-pill off" id="wakePill" style="display:none;">Keep Screen On</button>
         </div>
         <div class="drop-main" id="stopMain">Enter unit # below</div>
         <div class="drop-sub" id="stopRem">Then tap here to start (top floor first)</div>
@@ -1451,25 +1457,26 @@
     bldgBar.appendChild(addBtn);
   }
 
-  // Screen Wake Lock during active NEXT drops (prevents auto-lock between floors)
+  // Manual Screen Wake Lock (default OFF — opt-in only, auto-offs when done/leaving)
   let screenWakeLock = null;
-  let wakeUserDisabled = false;
+  let wakeEnabled = false;
 
   function renderWakePill() {
     if (!wakePill) return;
     const supported = "wakeLock" in navigator && Boolean(navigator.wakeLock && navigator.wakeLock.request);
     const b = getBldg();
-    const show = supported && state.activeTab === "locker" && Boolean(b && b.lastStop);
+    const show = supported && state.activeTab === "locker" && Boolean(b && (b.lastStop || countPending(b) > 0));
     wakePill.style.display = show ? "inline-block" : "none";
     if (!show) return;
-    const isOn = Boolean(screenWakeLock) && !wakeUserDisabled;
+    const isOn = wakeEnabled && Boolean(screenWakeLock);
     wakePill.classList.toggle("off", !isOn);
-    wakePill.textContent = isOn ? "☀️ Screen On" : "🌙 Auto Lock";
+    wakePill.textContent = isOn ? "☀️ Screen On" : "Keep Screen On";
   }
 
   async function acquireDropWakeLock() {
-    if (wakeUserDisabled) { renderWakePill(); return; }
+    if (!wakeEnabled) { renderWakePill(); return; }
     if (!("wakeLock" in navigator) || !navigator.wakeLock || !navigator.wakeLock.request) {
+      wakeEnabled = false;
       renderWakePill();
       return;
     }
@@ -1478,13 +1485,17 @@
       screenWakeLock = await navigator.wakeLock.request("screen");
       screenWakeLock.addEventListener("release", () => {
         screenWakeLock = null;
+        wakeEnabled = false;
         renderWakePill();
       });
-    } catch (_) {}
+    } catch (_) {
+      wakeEnabled = false;
+    }
     renderWakePill();
   }
 
   function releaseDropWakeLock() {
+    wakeEnabled = false;
     if (screenWakeLock) {
       try { screenWakeLock.release(); } catch (_) {}
       screenWakeLock = null;
@@ -1494,19 +1505,24 @@
 
   function syncDropWakeLock() {
     const b = getBldg();
-    const shouldKeepAwake = !document.hidden && state.activeTab === "locker" && Boolean(b && b.lastStop) && !wakeUserDisabled;
-    if (shouldKeepAwake) {
-      acquireDropWakeLock();
-    } else {
+    const canKeepAwake = !document.hidden && state.activeTab === "locker" && Boolean(b && (b.lastStop || countPending(b) > 0));
+    if (!canKeepAwake && (wakeEnabled || screenWakeLock)) {
       releaseDropWakeLock();
+      return;
     }
+    renderWakePill();
   }
 
-  wakePill.addEventListener("click", e => {
+  wakePill.addEventListener("click", async e => {
     e.stopPropagation();
-    wakeUserDisabled = !wakeUserDisabled;
-    syncDropWakeLock();
-    showToast(wakeUserDisabled ? "Screen auto-lock restored" : "Screen will stay awake during drops");
+    if (wakeEnabled && screenWakeLock) {
+      releaseDropWakeLock();
+      showToast("Keep Screen On: OFF");
+    } else {
+      wakeEnabled = true;
+      await acquireDropWakeLock();
+      showToast(screenWakeLock ? "Keep Screen On: ON" : "Screen Wake Lock not available");
+    }
   });
 
   function toggleNoKey(b, keyName) {
