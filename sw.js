@@ -1,4 +1,4 @@
-const CACHE_NAME = "lc-helper-v2.22";
+const CACHE_NAME = "lc-helper-v2.23";
 const APP_ASSETS = [
   "./",
   "./index.html",
