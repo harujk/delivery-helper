@@ -577,6 +577,90 @@
     color: #fff;
   }
 
+  .next-work-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+  .next-work-label {
+    color: var(--muted);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .next-work-date {
+    color: #f8fafc;
+    font-weight: 800;
+  }
+
+  .next-color-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .next-color-pill .dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  .flyer-card.is-next {
+    border-style: dashed;
+    border-width: 1.5px;
+    border-left-style: solid;
+    border-left-width: 5px;
+  }
+
+  .flyer-card.is-next.next-blue {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(30, 41, 59, 0.96));
+    border-color: rgba(96, 165, 250, 0.65);
+    border-left-color: #60a5fa;
+  }
+
+  .flyer-card.is-next.next-orange {
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.16), rgba(30, 41, 59, 0.96));
+    border-color: rgba(251, 146, 60, 0.65);
+    border-left-color: #fb923c;
+  }
+
+  .flyer-card.is-next.next-pink {
+    background: linear-gradient(135deg, rgba(219, 39, 119, 0.16), rgba(30, 41, 59, 0.96));
+    border-color: rgba(244, 114, 182, 0.65);
+    border-left-color: #f472b6;
+  }
+
+  .next-tag {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #e2e8f0;
+    white-space: nowrap;
+  }
+
   .flyer-head {
     display: flex;
     align-items: center;
@@ -807,6 +891,116 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .reorder-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+
+  .header-photo-reorder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header-photo-reorder-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    cursor: grab;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .header-photo-reorder-item.dragging {
+    z-index: 25;
+    cursor: grabbing;
+    background: #1e3a5f;
+    border-color: var(--accent);
+    box-shadow: 0 10px 26px rgba(2, 6, 23, 0.65);
+  }
+
+  .reorder-grip {
+    font-size: 20px;
+    line-height: 1;
+    color: var(--muted);
+    padding: 6px 4px;
+    flex-shrink: 0;
+  }
+
+  .header-photo-reorder-item.dragging .reorder-grip {
+    color: var(--accent);
+  }
+
+  .reorder-thumb {
+    width: 54px;
+    height: 54px;
+    border-radius: 7px;
+    object-fit: cover;
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  .reorder-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .reorder-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+
+  .reorder-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .reorder-arrows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .reorder-move-btn {
+    width: 30px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-3);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .reorder-move-btn:active {
+    background: rgba(56, 189, 248, 0.25);
+    border-color: var(--accent);
+  }
+
+  .reorder-move-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
   }
 
   .empty-bldg-box {
@@ -1161,7 +1355,7 @@
   <div class="header-row">
     <div class="brand-wrap">
       <h1>LC Helper</h1>
-      <span class="ver">v2.24</span>
+      <span class="ver">v2.25</span>
       <button type="button" class="reload-btn" id="reloadBtn" title="Reload / Check for update" aria-label="Reload app">↻</button>
     </div>
     <span class="header-date" id="headerDate">—</span>
@@ -1175,6 +1369,7 @@
 <main>
   <!-- FLYERS -->
   <section class="panel active" id="panelFlyer">
+    <div class="next-work-banner" id="nextWorkBanner" style="display:none;"></div>
     <div class="flyer-list" id="flyerList"></div>
 
     <!-- Route Header Photos -->
@@ -1182,6 +1377,7 @@
       <div class="sec-row">
         <h2 class="sec-title">Route Header Photos</h2>
         <div class="sec-btns">
+          <button type="button" class="mini-btn" id="reorderHeaderPhotosBtn" style="display:none;">⇅ Reorder</button>
           <button type="button" class="mini-btn accent" id="addHeaderPhotoBtn">+ Upload</button>
           <button type="button" class="mini-btn danger" id="clearHeaderPhotosBtn" style="display:none;">Clear All</button>
         </div>
@@ -1316,14 +1512,42 @@
     return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   }
 
+  function formatShortDate(d) {
+    const dt = new Date(d || Date.now());
+    return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+
   function getTodayScheduleInfo() {
     const now = new Date();
     const todayKey = getLocalCalendarKey(now);
     const todayVal = FLYER_SCHEDULE[todayKey] || null;
+    const todayColor = todayVal && todayVal !== "Holiday" ? todayVal : null;
+    const isHoliday = todayVal === "Holiday";
+    const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+
+    let nextColor = null;
+    let nextDateLabel = null;
+    if (!todayColor) {
+      const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+      for (let i = 1; i <= 14; i++) {
+        cur.setDate(cur.getDate() + 1);
+        const key = getLocalCalendarKey(cur);
+        const val = FLYER_SCHEDULE[key];
+        if (val && val !== "Holiday") {
+          nextColor = val;
+          nextDateLabel = formatShortDate(cur);
+          break;
+        }
+      }
+    }
+
     return {
       dateLabel: formatHeaderDate(now),
-      todayColor: todayVal && todayVal !== "Holiday" ? todayVal : null,
-      isHoliday: todayVal === "Holiday"
+      todayColor,
+      isHoliday,
+      isWeekend,
+      nextColor,
+      nextDateLabel
     };
   }
 
@@ -1612,7 +1836,9 @@
   let lastUnitKey = null;
   let lastUnitBlurTs = 0;
   const flyerList = document.getElementById("flyerList");
+  const nextWorkBanner = document.getElementById("nextWorkBanner");
   const addHeaderPhotoBtn = document.getElementById("addHeaderPhotoBtn");
+  const reorderHeaderPhotosBtn = document.getElementById("reorderHeaderPhotosBtn");
   const clearHeaderPhotosBtn = document.getElementById("clearHeaderPhotosBtn");
   const headerPhotoInput = document.getElementById("headerPhotoInput");
   const headerPhotoContainer = document.getElementById("headerPhotoContainer");
@@ -1991,6 +2217,27 @@
       tabFlyer.textContent = "Flyers";
     }
 
+    // Show next working day's flyer color banner on holidays / weekends
+    if (!sched.todayColor && sched.nextColor && COLORS[sched.nextColor]) {
+      const nc = COLORS[sched.nextColor];
+      const dayKind = sched.isHoliday ? "Holiday" : (sched.isWeekend ? "Weekend" : "Off Day");
+      nextWorkBanner.style.display = "flex";
+      nextWorkBanner.style.borderLeftColor = nc;
+      nextWorkBanner.innerHTML = `
+        <span class="next-work-label">
+          <span>${dayKind} • Next:</span>
+          <span class="next-work-date">${escapeHtml(sched.nextDateLabel || "")}</span>
+        </span>
+        <span class="next-color-pill" style="border-color:${nc}66;">
+          <span class="dot" style="background:${nc};"></span>
+          <span>${escapeHtml(sched.nextColor)}</span>
+        </span>
+      `;
+    } else {
+      nextWorkBanner.style.display = "none";
+      nextWorkBanner.innerHTML = "";
+    }
+
     flyerList.innerHTML = "";
     state.flyers.forEach((f, idx) => {
       const accent = COLORS[f.color] || "#38bdf8";
@@ -2005,16 +2252,22 @@
       const totalText = allSum > 0 ? `Total ${total} / ${allSum}` : `Total ${total}`;
 
       const isToday = sched.todayColor && f.color.toLowerCase() === sched.todayColor.toLowerCase();
-      const todayClass = isToday ? ` is-today today-${f.color.toLowerCase()}` : (sched.todayColor ? " dimmed" : "");
+      const isNext = !sched.todayColor && sched.nextColor && f.color.toLowerCase() === sched.nextColor.toLowerCase();
+      const stateClass = isToday
+        ? ` is-today today-${f.color.toLowerCase()}`
+        : isNext
+          ? ` is-next next-${f.color.toLowerCase()}`
+          : (sched.todayColor ? " dimmed" : "");
       const card = document.createElement("div");
-      card.className = "flyer-card" + todayClass;
-      if (!isToday) card.style.borderLeftColor = accent;
+      card.className = "flyer-card" + stateClass;
+      if (!isToday && !isNext) card.style.borderLeftColor = accent;
       card.innerHTML = `
         <div class="flyer-head">
           <div class="flyer-name">
             <span class="dot" style="background:${isToday ? "#ffffff" : accent};"></span>
             <span>${escapeHtml(f.color)}</span>
             ${isToday ? '<span class="today-tag">TODAY</span>' : ""}
+            ${isNext ? `<span class="next-tag" style="border-color:${accent}80; color:${accent};">NEXT · ${escapeHtml(sched.nextDateLabel || "")}</span>` : ""}
           </div>
           <div class="flyer-total">${totalText}</div>
         </div>
@@ -2309,8 +2562,8 @@
       swipeTracking = false;
       return;
     }
-    // Never hijack swipe while zoomed in (e.g. panning Route Header Photos)
-    if (window.visualViewport && window.visualViewport.scale > 1.05) {
+    // Never hijack swipe while zoomed in (e.g. panning Route Header Photos) or reordering photos
+    if ((window.visualViewport && window.visualViewport.scale > 1.05) || isReorderingPhotos || isPhotoDragging) {
       swipeTracking = false;
       return;
     }
@@ -2375,6 +2628,8 @@
   const MEDIA_DB_NAME = "carrier_helper_media_db";
   const MEDIA_STORE = "header_photos";
   let headerPhotos = [];
+  let isReorderingPhotos = false;
+  let isPhotoDragging = false;
 
   function openMediaDb() {
     return new Promise((resolve, reject) => {
@@ -2399,11 +2654,37 @@
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => reject(req.error);
       });
+      items.sort((a, b) => {
+        const ao = typeof a.order === "number" ? a.order : a.id;
+        const bo = typeof b.order === "number" ? b.order : b.id;
+        return ao - bo || a.id - b.id;
+      });
       headerPhotos = items;
+      if (headerPhotos.length < 2) isReorderingPhotos = false;
       renderHeaderPhotos();
     } catch (_) {
       headerPhotos = [];
+      isReorderingPhotos = false;
       renderHeaderPhotos();
+    }
+  }
+
+  async function persistHeaderPhotoOrder() {
+    try {
+      const db = await openMediaDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(MEDIA_STORE, "readwrite");
+        const store = tx.objectStore(MEDIA_STORE);
+        headerPhotos.forEach((item, idx) => {
+          item.order = idx;
+          store.put(item);
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      markBackupDirty();
+    } catch (_) {
+      showToast("Failed to save photo order");
     }
   }
 
@@ -2444,11 +2725,12 @@
         dataUrls.push(await compressHeaderImage(f));
       }
       const db = await openMediaDb();
+      const baseOrder = headerPhotos.reduce((m, p) => Math.max(m, typeof p.order === "number" ? p.order : p.id), -1) + 1;
       await new Promise((resolve, reject) => {
         const tx = db.transaction(MEDIA_STORE, "readwrite");
         const store = tx.objectStore(MEDIA_STORE);
         const now = Date.now();
-        dataUrls.forEach((d, idx) => store.add({ dataUrl: d, createdAt: now + idx }));
+        dataUrls.forEach((d, idx) => store.add({ dataUrl: d, createdAt: now + idx, order: baseOrder + idx }));
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -2493,8 +2775,175 @@
     } catch (_) {}
   }
 
+  function syncReorderRowStates(listEl) {
+    const rows = Array.from(listEl.children);
+    rows.forEach((row, idx) => {
+      const titleEl = row.querySelector(".reorder-title");
+      if (titleEl) titleEl.textContent = `Page ${idx + 1}`;
+      const upBtn = row.querySelector(".reorder-up-btn");
+      const downBtn = row.querySelector(".reorder-down-btn");
+      if (upBtn) upBtn.disabled = idx === 0;
+      if (downBtn) downBtn.disabled = idx === rows.length - 1;
+    });
+  }
+
+  function attachPhotoReorderDrag(listEl) {
+    let dragRow = null;
+    let pointerId = null;
+    let lastClientY = 0;
+    let offsetY = 0;
+    let orderChanged = false;
+    let scrollRaf = null;
+
+    function stopAutoScroll() {
+      if (scrollRaf !== null) {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = null;
+      }
+    }
+
+    function checkSwaps() {
+      if (!dragRow) return;
+      for (let guard = 0; guard < headerPhotos.length; guard++) {
+        const dragRect = dragRow.getBoundingClientRect();
+        const dragCenter = dragRect.top + dragRect.height / 2;
+
+        const prev = dragRow.previousElementSibling;
+        if (prev) {
+          const prevRect = prev.getBoundingClientRect();
+          if (dragCenter < prevRect.top + prevRect.height / 2) {
+            const beforeTop = dragRow.getBoundingClientRect().top;
+            const idx = Array.prototype.indexOf.call(listEl.children, dragRow);
+            listEl.insertBefore(dragRow, prev);
+            if (idx > 0) {
+              const moved = headerPhotos.splice(idx, 1)[0];
+              headerPhotos.splice(idx - 1, 0, moved);
+              orderChanged = true;
+            }
+            const afterTop = dragRow.getBoundingClientRect().top;
+            offsetY += (beforeTop - afterTop);
+            dragRow.style.transform = `translateY(${offsetY}px)`;
+            syncReorderRowStates(listEl);
+            continue;
+          }
+        }
+
+        const next = dragRow.nextElementSibling;
+        if (next) {
+          const nextRect = next.getBoundingClientRect();
+          if (dragCenter > nextRect.top + nextRect.height / 2) {
+            const beforeTop = dragRow.getBoundingClientRect().top;
+            const idx = Array.prototype.indexOf.call(listEl.children, dragRow);
+            listEl.insertBefore(next, dragRow);
+            if (idx >= 0 && idx < headerPhotos.length - 1) {
+              const moved = headerPhotos.splice(idx, 1)[0];
+              headerPhotos.splice(idx + 1, 0, moved);
+              orderChanged = true;
+            }
+            const afterTop = dragRow.getBoundingClientRect().top;
+            offsetY += (beforeTop - afterTop);
+            dragRow.style.transform = `translateY(${offsetY}px)`;
+            syncReorderRowStates(listEl);
+            continue;
+          }
+        }
+        break;
+      }
+    }
+
+    function tickAutoScroll() {
+      if (!dragRow) {
+        scrollRaf = null;
+        return;
+      }
+      const EDGE = 68;
+      let speed = 0;
+      if (lastClientY < EDGE) {
+        speed = -Math.ceil(((EDGE - lastClientY) / EDGE) * 10);
+      } else if (lastClientY > window.innerHeight - EDGE) {
+        speed = Math.ceil(((lastClientY - (window.innerHeight - EDGE)) / EDGE) * 10);
+      }
+      if (speed !== 0) {
+        const prevY = window.scrollY;
+        window.scrollBy(0, speed);
+        const delta = window.scrollY - prevY;
+        if (delta !== 0) {
+          offsetY += delta;
+          dragRow.style.transform = `translateY(${offsetY}px)`;
+          checkSwaps();
+        }
+      }
+      scrollRaf = requestAnimationFrame(tickAutoScroll);
+    }
+
+    function finishDrag() {
+      if (!dragRow) return;
+      stopAutoScroll();
+      try {
+        if (pointerId !== null && dragRow.hasPointerCapture(pointerId)) {
+          dragRow.releasePointerCapture(pointerId);
+        }
+      } catch (_) {}
+      dragRow.classList.remove("dragging");
+      dragRow.style.transform = "";
+      dragRow = null;
+      pointerId = null;
+      isPhotoDragging = false;
+      syncReorderRowStates(listEl);
+      if (orderChanged) {
+        orderChanged = false;
+        persistHeaderPhotoOrder();
+      }
+    }
+
+    listEl.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest("button")) return;
+      const row = e.target && e.target.closest ? e.target.closest(".header-photo-reorder-item") : null;
+      if (!row || row.parentElement !== listEl) return;
+
+      e.preventDefault();
+      dragRow = row;
+      pointerId = e.pointerId;
+      lastClientY = e.clientY;
+      offsetY = 0;
+      orderChanged = false;
+      isPhotoDragging = true;
+
+      row.classList.add("dragging");
+      try { row.setPointerCapture(pointerId); } catch (_) {}
+      stopAutoScroll();
+      scrollRaf = requestAnimationFrame(tickAutoScroll);
+    });
+
+    listEl.addEventListener("pointermove", e => {
+      if (!dragRow || e.pointerId !== pointerId) return;
+      e.preventDefault();
+      const dy = e.clientY - lastClientY;
+      lastClientY = e.clientY;
+      offsetY += dy;
+      dragRow.style.transform = `translateY(${offsetY}px)`;
+      checkSwaps();
+    });
+
+    listEl.addEventListener("pointerup", e => {
+      if (dragRow && e.pointerId === pointerId) finishDrag();
+    });
+    listEl.addEventListener("pointercancel", e => {
+      if (dragRow && e.pointerId === pointerId) finishDrag();
+    });
+  }
+
   function renderHeaderPhotos() {
-    clearHeaderPhotosBtn.style.display = headerPhotos.length > 0 ? "inline-block" : "none";
+    const canReorder = headerPhotos.length >= 2;
+    if (!canReorder) isReorderingPhotos = false;
+
+    reorderHeaderPhotosBtn.style.display = canReorder ? "inline-block" : "none";
+    reorderHeaderPhotosBtn.textContent = isReorderingPhotos ? "Done" : "⇅ Reorder";
+    reorderHeaderPhotosBtn.classList.toggle("accent", isReorderingPhotos);
+
+    addHeaderPhotoBtn.style.display = isReorderingPhotos ? "none" : "inline-block";
+    clearHeaderPhotosBtn.style.display = (!isReorderingPhotos && headerPhotos.length > 0) ? "inline-block" : "none";
     headerPhotoContainer.innerHTML = "";
 
     if (headerPhotos.length === 0) {
@@ -2503,6 +2952,94 @@
       empty.textContent = "Tap + Upload to save your Route Header photo(s) for quick zoom-in reference.";
       empty.addEventListener("click", () => headerPhotoInput.click());
       headerPhotoContainer.appendChild(empty);
+      return;
+    }
+
+    if (isReorderingPhotos) {
+      const hint = document.createElement("p");
+      hint.className = "reorder-hint";
+      hint.textContent = "Drag photos up or down to change page order, then tap Done.";
+      headerPhotoContainer.appendChild(hint);
+
+      const list = document.createElement("div");
+      list.className = "header-photo-reorder-list";
+
+      headerPhotos.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "header-photo-reorder-item";
+        row.dataset.photoId = String(item.id);
+
+        const grip = document.createElement("span");
+        grip.className = "reorder-grip";
+        grip.textContent = "≡";
+        grip.setAttribute("aria-hidden", "true");
+        row.appendChild(grip);
+
+        const thumb = document.createElement("img");
+        thumb.className = "reorder-thumb";
+        thumb.src = item.dataUrl;
+        thumb.alt = `Route Header Page ${idx + 1}`;
+        thumb.draggable = false;
+        row.appendChild(thumb);
+
+        const meta = document.createElement("div");
+        meta.className = "reorder-meta";
+        const title = document.createElement("div");
+        title.className = "reorder-title";
+        title.textContent = `Page ${idx + 1}`;
+        const sub = document.createElement("div");
+        sub.className = "reorder-sub";
+        sub.textContent = "Hold & drag to move";
+        meta.appendChild(title);
+        meta.appendChild(sub);
+        row.appendChild(meta);
+
+        const arrows = document.createElement("div");
+        arrows.className = "reorder-arrows";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "reorder-move-btn reorder-up-btn";
+        upBtn.textContent = "▲";
+        upBtn.setAttribute("aria-label", `Move page ${idx + 1} up`);
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener("click", () => {
+          const curIdx = Array.prototype.indexOf.call(list.children, row);
+          if (curIdx <= 0) return;
+          const prev = row.previousElementSibling;
+          list.insertBefore(row, prev);
+          const moved = headerPhotos.splice(curIdx, 1)[0];
+          headerPhotos.splice(curIdx - 1, 0, moved);
+          syncReorderRowStates(list);
+          persistHeaderPhotoOrder();
+        });
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "reorder-move-btn reorder-down-btn";
+        downBtn.textContent = "▼";
+        downBtn.setAttribute("aria-label", `Move page ${idx + 1} down`);
+        downBtn.disabled = idx === headerPhotos.length - 1;
+        downBtn.addEventListener("click", () => {
+          const curIdx = Array.prototype.indexOf.call(list.children, row);
+          if (curIdx < 0 || curIdx >= headerPhotos.length - 1) return;
+          const next = row.nextElementSibling;
+          list.insertBefore(next, row);
+          const moved = headerPhotos.splice(curIdx, 1)[0];
+          headerPhotos.splice(curIdx + 1, 0, moved);
+          syncReorderRowStates(list);
+          persistHeaderPhotoOrder();
+        });
+
+        arrows.appendChild(upBtn);
+        arrows.appendChild(downBtn);
+        row.appendChild(arrows);
+
+        list.appendChild(row);
+      });
+
+      attachPhotoReorderDrag(list);
+      headerPhotoContainer.appendChild(list);
       return;
     }
 
@@ -2539,6 +3076,14 @@
     headerPhotoContainer.appendChild(stack);
   }
 
+  reorderHeaderPhotosBtn.addEventListener("click", () => {
+    if (headerPhotos.length < 2) return;
+    isReorderingPhotos = !isReorderingPhotos;
+    renderHeaderPhotos();
+    if (!isReorderingPhotos) {
+      showToast("Photo order saved");
+    }
+  });
   addHeaderPhotoBtn.addEventListener("click", () => headerPhotoInput.click());
   headerPhotoInput.addEventListener("change", () => {
     saveHeaderPhotoFiles(headerPhotoInput.files);
@@ -2566,9 +3111,10 @@
       version: 1,
       exportedAt: new Date().toISOString(),
       state,
-      headerPhotos: headerPhotos.map(p => ({
+      headerPhotos: headerPhotos.map((p, idx) => ({
         dataUrl: p.dataUrl,
-        createdAt: p.createdAt || Date.now()
+        createdAt: p.createdAt || Date.now(),
+        order: idx
       }))
     };
 
@@ -2639,7 +3185,7 @@
         store.clear();
         const now = Date.now();
         pList.forEach((p, idx) => {
-          store.add({ dataUrl: p.dataUrl, createdAt: p.createdAt || (now + idx) });
+          store.add({ dataUrl: p.dataUrl, createdAt: p.createdAt || (now + idx), order: idx });
         });
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
